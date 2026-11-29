@@ -53,6 +53,9 @@ Les réglages se placent après le nom du fichier, séparés par des points-virg
 - `Arrowtrack=true` : flèches de direction (`Arrowtrackcol=#ffffff` pour la couleur, `Arrowsymbol=➤` pour le symbole).
 - `Trcolmod=h` : couleur de la trace selon l'altitude (autres valeurs : `s` pente, `v` vitesse, `hr` fréquence cardiaque, `cad` cadence, `atemp` température). `Trcolgraph=true` applique les mêmes couleurs aux graphiques ; `Gintensity=true` fait varier l'intensité de la couleur des graphiques selon les données.
 - `Trackwpt=start` (avec `Template=tmpl-dossier.html` et un dossier) : un repère par fichier ; autres choix : `finish`, `highest`, `first`, `last`, `name` (avec `Trackwptname=sommet`).
+- `Smoothele=2`, `Smoothslope=5`, `Smoothspeed=4` : lissage des courbes d'altitude, de pente et de vitesse (0 = aucun, 10 = maximum).
+- `Arrowspace=300` : distance entre deux flèches (en pixels). `Minspeed=2` : vitesse minimale (km/h) pour compter la durée en mouvement.
+- `Legende=1` : légende sur la carte ; `Legende_bas=1` : la même légende sous la carte (`Legende_info=1` y ajoute les informations de chaque trace) ; `showtrackinfo=1` : informations de chaque trace au-dessus de la carte.
 
 La liste complète des variables et des modèles est dans l'onglet **Variables** de l'administration.
 
@@ -129,6 +132,9 @@ Settings follow the file name, separated by semicolons:
 - `Arrowtrack=true`: direction arrows (`Arrowtrackcol=#ffffff` for the colour, `Arrowsymbol=➤` for the symbol).
 - `Trcolmod=h`: track coloured by elevation (other values: `s` slope, `v` speed, `hr` heart rate, `cad` cadence, `atemp` temperature). `Trcolgraph=true` applies the same colours to the charts; `Gintensity=true` varies the colour intensity of the charts with the data.
 - `Trackwpt=start` (with `Template=tmpl-dossier.html` and a folder): one marker per file; other choices: `finish`, `highest`, `first`, `last`, `name` (with `Trackwptname=summit`).
+- `Smoothele=2`, `Smoothslope=5`, `Smoothspeed=4`: smoothing of the elevation, slope and speed curves (0 = none, 10 = maximum).
+- `Arrowspace=300`: distance between two arrows (pixels). `Minspeed=2`: minimum speed (km/h) counted as moving time.
+- `Legende=1`: legend on the map; `Legende_bas=1`: the same legend below the map (`Legende_info=1` adds each track's information to it); `showtrackinfo=1`: information of each track above the map.
 
 The full list of variables and templates is in the **Variables** tab of the administration.
 

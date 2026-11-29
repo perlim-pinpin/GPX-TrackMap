@@ -123,7 +123,8 @@
 	// Calculs sur une trace : distance, altitude lissée, dénivelé, pente, vitesse, durées
 	// ---------------------------------------------------------------------------------------------
 
-	function computeTrack(track) {
+	function computeTrack(track, minSpeed) {
+		if (minSpeed === undefined) { minSpeed = 1.8; }
 		var pts = track.pts, n = pts.length, i, j;
 
 		// Distance cumulée (km)
@@ -189,7 +190,7 @@
 			for (i = 1; i < n; i++) {
 				if (pts[i].time === undefined || pts[i - 1].time === undefined) { continue; }
 				var d = (pts[i].time - pts[i - 1].time) / 1000;
-				if (d > 0 && (pts[i].x - pts[i - 1].x) * 1000 / d >= 0.5) { mov += d; }
+				if (d > 0 && (pts[i].x - pts[i - 1].x) * 3600 / d >= minSpeed) { mov += d; }
 			}
 			st.durMoving = mov;
 			if (st.dur > 0) { st.vavg = st.dist / (st.dur / 3600); }
@@ -223,7 +224,6 @@
 		satellit: { label: 'Satellite (Esri)', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', o: { maxZoom: 19, attribution: 'Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> &mdash; Source: Esri, Maxar, Earthstar Geographics' } },
 		ignsatellite: { label: 'IGN Satellite', url: ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), o: { maxZoom: 19, attribution: '&copy; IGN / Geoplateforme' } },
 		ignplan: { label: 'IGN Plan', url: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), o: { maxZoom: 19, attribution: '&copy; IGN / Geoplateforme' } },
-		igntopo: { label: 'IGN Topo', url: ign('GEOGRAPHICALGRIDSYSTEMS.MAPS', 'image/jpeg'), o: { maxZoom: 18, attribution: '&copy; IGN / Geoplateforme' } },
 		nomap: { label: '—', url: null, o: {} }
 	};
 	var OVERLAYS = {
@@ -263,6 +263,8 @@
 		o.topac = num(d.topac, 0.8);
 		o.trcolmod = (d.trcolmod || '').toLowerCase();
 		o.trcolgraph = bool(d.trcolgraph, false);
+		// Lissage des courbes des graphiques (0 = aucun, 10 = maximum) : altitude, pente, vitesse
+		o.smooth = { h: Math.max(0, Math.min(10, Math.round(num(d.smoothele, 0)))), s: Math.max(0, Math.min(10, Math.round(num(d.smoothslope, 0)))), v: Math.max(0, Math.min(10, Math.round(num(d.smoothspeed, 0)))) };
 		var gi = (d.gintensity || '').toLowerCase();
 		o.gint = ['h', 's', 'v'].indexOf(gi) !== -1 ? gi : (gi && ['false', '0', 'off', 'no', 'non'].indexOf(gi) === -1 ? 'own' : '');
 		o.pick = (d.trackwpt || 'off').toLowerCase();
@@ -279,6 +281,8 @@
 		o.locate = bool(d.locatebutton, false);
 		o.recenter = bool(d.recenter, true);
 		o.arrow = bool(d.arrowtrack, false);
+		o.minspeed = Math.max(0, num(d.minspeed, 1.8));
+		o.arrowspace = Math.max(60, Math.min(1000, parseFloat(d.arrowspace) || 220));
 		o.arrowcol = d.arrowtrackcol || '';
 		o.arrowsym = d.arrowsymbol || '➤';
 		o.legend = bool(d.legend, true);
@@ -286,6 +290,7 @@
 		o.legendRte = bool(d.legend_rte, true);
 		o.legendWpt = bool(d.legend_wpt, true);
 		o.legendInfo = bool(d.legend_info, false);
+		o.legendBas = bool(d.legend_bas, false);
 		o.start = bool(d.shtrstart, true);
 		o.finish = bool(d.shtrfinish, true);
 		o.trackover = bool(d.trackover, true);
@@ -420,7 +425,7 @@
 			var ci = 0;
 			results.forEach(function (g, gi) {
 				if (!g) { return; }
-				if (o.tracks) { g.tracks.forEach(function (t) { t.color = o.tcols[ci % o.tcols.length].trim(); ci++; computeTrack(t); inst.tracks.push(t); }); }
+				if (o.tracks) { g.tracks.forEach(function (t) { t.color = o.tcols[ci % o.tcols.length].trim(); ci++; computeTrack(t, o.minspeed); inst.tracks.push(t); }); }
 				if (o.routes) { g.routes.forEach(function (r, i) { r.color = o.rcols[i % o.rcols.length].trim(); inst.routes.push(r); }); }
 				if (o.wpts) { g.waypoints.forEach(function (w) { w.file = o.files[gi]; inst.waypoints.push(w); }); }
 			});
@@ -575,7 +580,7 @@
 		function drawArrows() {
 			arrowSets.forEach(function (s) {
 				s.group.clearLayers();
-				var acc = 0, step = 90, prev = map.latLngToLayerPoint(s.pts[0]);
+				var acc = 0, step = o.arrowspace, prev = map.latLngToLayerPoint(s.pts[0]);
 				for (var i = 1; i < s.pts.length; i++) {
 					var cur = map.latLngToLayerPoint(s.pts[i]), dx = cur.x - prev.x, dy = cur.y - prev.y, seg = Math.sqrt(dx * dx + dy * dy);
 					if (seg < 1) { continue; }
@@ -657,7 +662,8 @@
 		}
 
 		// Légende : liste des traces, routes et waypoints avec cases à cocher
-		if (o.legend) { legend(inst, map, groups, o); }
+		if (o.legend) { legend(inst, map, groups, o, false); }
+		if (o.legendBas) { legend(inst, map, groups, o, true); }
 
 		// Barre de couleurs (variable Trcolmod)
 		if (scale && !pickMode) { setColourBar(true); }
@@ -676,33 +682,52 @@
 		// Graphiques
 		if (global.GPXTMCharts) { global.GPXTMCharts.initAll(inst); }
 
+		trackInfoBar(inst);
 		el.dispatchEvent(new CustomEvent('gpxtm:tracks', { bubbles: true, detail: { tracks: inst.tracks, routes: inst.routes, waypoints: inst.waypoints, map: map, instance: inst, options: o } }));
 		setTimeout(function () { map.invalidateSize(); }, 100);
 	}
 
-	function legend(inst, map, groups, o) {
+	function legend(inst, map, groups, o, below) {
 		var items = [];
 		if (o.legendTrk) { inst.tracks.forEach(function (t, i) { items.push({ label: t.name || t.file || ('#' + (i + 1)), color: t.color, layer: t.layer, info: o.legendInfo ? t : null }); }); }
 		if (o.legendRte) { inst.routes.forEach(function (r, i) { items.push({ label: r.name || r.file || ('#' + (i + 1)), color: r.color, layer: r.layer, dashed: true }); }); }
 		if (o.legendWpt && inst.waypoints.length) { items.push({ label: tr('waypoints'), color: '#d9534f', layer: groups.wpts }); }
 		if (!items.length) { return; }
+		function build(box) {
+			items.forEach(function (it) {
+				var lab = L.DomUtil.create('label', '', box), cb = L.DomUtil.create('input', '', lab), sw = L.DomUtil.create('span', 'gpxtm-sw', lab), tx = L.DomUtil.create('span', '', lab);
+				cb.type = 'checkbox'; cb.checked = map.hasLayer(it.layer);
+				sw.style.background = it.dashed ? 'repeating-linear-gradient(90deg,' + it.color + ' 0 4px,transparent 4px 7px)' : it.color;
+				tx.textContent = it.label;
+				if (it.info) {
+					var s = it.info.stats, bits = [fmtNum(s.dist, 2) + ' km'];
+					if (s.gain !== undefined) { bits.push('+' + Math.round(s.gain) + ' m'); }
+					if (s.dur !== undefined) { bits.push(fmtDur(s.dur)); }
+					var sm = L.DomUtil.create('small', '', lab); sm.textContent = ' ' + bits.join(' · ');
+				}
+				cb.addEventListener('change', function () { if (cb.checked) { it.layer.addTo(map); } else { it.layer.remove(); } });
+			});
+		}
+		// Légende sous la carte : division <mapid>legend du modèle, sinon créée juste après la carte
+		if (below) {
+			var host = document.getElementById(inst.el.id + 'legend');
+			if (!host) {
+				host = document.createElement('div');
+				host.id = inst.el.id + 'legend';
+				inst.el.parentNode.insertBefore(host, inst.el.nextSibling);
+			}
+			host.className = 'gpxtm-legend gpxtm-legend-below';
+			host.innerHTML = '';
+			host.style.boxSizing = 'border-box';
+			host.style.maxWidth = inst.el.offsetWidth ? inst.el.offsetWidth + 'px' : '100%';
+			build(host);
+			return;
+		}
 		var Ctl = L.Control.extend({
 			options: { position: 'bottomleft' },
 			onAdd: function () {
 				var box = L.DomUtil.create('div', 'gpxtm-legend');
-				items.forEach(function (it) {
-					var lab = L.DomUtil.create('label', '', box), cb = L.DomUtil.create('input', '', lab), sw = L.DomUtil.create('span', 'gpxtm-sw', lab), tx = L.DomUtil.create('span', '', lab);
-					cb.type = 'checkbox'; cb.checked = true;
-					sw.style.background = it.dashed ? 'repeating-linear-gradient(90deg,' + it.color + ' 0 4px,transparent 4px 7px)' : it.color;
-					tx.textContent = it.label;
-					if (it.info) {
-						var s = it.info.stats, bits = [fmtNum(s.dist, 2) + ' km'];
-						if (s.gain !== undefined) { bits.push('+' + Math.round(s.gain) + ' m'); }
-						if (s.dur !== undefined) { bits.push(fmtDur(s.dur)); }
-						var sm = L.DomUtil.create('small', '', lab); sm.textContent = ' ' + bits.join(' · ');
-					}
-					cb.addEventListener('change', function () { if (cb.checked) { it.layer.addTo(map); } else { it.layer.remove(); } });
-				});
+				build(box);
 				L.DomEvent.disableClickPropagation(box);
 				return box;
 			}
@@ -722,6 +747,46 @@
 			}
 		});
 		return new Ctl().addTo(map);
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// Informations de chaque trace au-dessus de la carte (division <mapid>trackinfo ; éléments dans data-items)
+	// ---------------------------------------------------------------------------------------------
+	function trackInfoBar(inst) {
+		var box = document.getElementById(inst.el.id + 'trackinfo');
+		if (!box) { return; }
+		var items = String(box.getAttribute('data-items') || 'dist,gain,alt,slope,date,hr,cad,temp').split(',');
+		function on(key) { return items.indexOf(key) !== -1; }
+		box.innerHTML = '';
+		inst.tracks.forEach(function (t) {
+			var s = t.stats || {}, line = document.createElement('div');
+			line.className = 'gpxtm-trk';
+			line.style.borderLeftColor = t.color || '#888';
+			function item(text, bold) {
+				var e = document.createElement(bold ? 'strong' : 'span');
+				e.className = 'gpxtm-titem';
+				e.textContent = text;
+				line.appendChild(e);
+			}
+			if (on('name') && t.name) { item(t.name, true); }
+			if (on('cmt') && t.cmt) { item(t.cmt); }
+			if (on('desc') && t.desc) { item(t.desc); }
+			if (on('dist') && s.dist !== undefined) { item(tr('dist') + ' : ' + fmtNum(s.dist, 2) + ' km'); }
+			if (on('gain') && s.gain !== undefined) { item(tr('gain') + ' : +' + Math.round(s.gain) + ' m / -' + Math.round(s.loss) + ' m'); }
+			if (on('alt') && s.hmin !== undefined) { item(tr('alt') + ' : ' + Math.round(s.hmin) + ' / ' + Math.round(s.hmax) + ' m'); }
+			if (on('slope') && s.smin !== undefined) { item(tr('slope') + ' : ' + fmtNum(s.smin, 1) + ' % / ' + fmtNum(s.smax, 1) + ' %'); }
+			if (on('date') && s.t0 !== undefined) { item(tr('start') + ' : ' + fmtDate(s.t0)); }
+			if (on('time') && s.dur !== undefined) { item(tr('dur') + ' : ' + fmtDur(s.dur)); }
+			if (on('moving') && s.durMoving !== undefined) { item(tr('moving') + ' : ' + fmtDur(s.durMoving)); }
+			if (on('speed') && s.vavg !== undefined) { item(tr('avgspeed') + ' : ' + fmtNum(s.vavg, 1) + ' km/h'); }
+			if (on('speedmov') && s.vavgMoving !== undefined) { item(tr('avgspeedmov') + ' : ' + fmtNum(s.vavgMoving, 1) + ' km/h'); }
+			if (on('pace') && s.vavg > 0) { item(tr('avgpace') + ' : ' + fmtNum(60 / s.vavg, 1) + ' min/km'); }
+			if (on('pacemov') && s.vavgMoving > 0) { item(tr('avgpacemov') + ' : ' + fmtNum(60 / s.vavgMoving, 1) + ' min/km'); }
+			if (on('hr') && s.hrAvg !== undefined) { item('\u00d8 ' + tr('hr') + ' : ' + Math.round(s.hrAvg)); }
+			if (on('cad') && s.cadAvg !== undefined) { item('\u00d8 ' + tr('cad') + ' : ' + Math.round(s.cadAvg)); }
+			if (on('temp') && s.atempAvg !== undefined) { item('\u00d8 ' + tr('temp') + ' : ' + Math.round(s.atempAvg) + ' \u00b0C'); }
+			if (line.childNodes.length) { box.appendChild(line); }
+		});
 	}
 
 	// ---------------------------------------------------------------------------------------------

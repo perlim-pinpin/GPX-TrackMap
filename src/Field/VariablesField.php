@@ -125,22 +125,28 @@ class VariablesField extends FormField
 			'La variable <code>Scaling</code> (échelle des graphiques) n’est pas utilisable dans une balise.',
 		];
 
+		$part   = (string) ($this->element['part'] ?? 'variables');
 		$html   = [];
 		$html[] = '<div class="gpxtm-variables">';
-		$html[] = '<p>' . self::tr('GPXTM_VARS_P0', $intro[0]) . '</p>';
-		$html[] = '<ul>';
-		for ($i = 1; $i < \count($intro); $i++) {
-			$html[] = '<li>' . self::tr('GPXTM_VARS_P' . $i, $intro[$i]) . '</li>';
+		if ($part === 'variables') {
+			$html[] = '<p>' . self::tr('GPXTM_VARS_P0', $intro[0]) . '</p>';
+			$html[] = '<ul>';
+			for ($i = 1; $i < \count($intro); $i++) {
+				$html[] = '<li>' . self::tr('GPXTM_VARS_P' . $i, $intro[$i]) . '</li>';
+			}
+			$html[] = '</ul>';
 		}
-		$html[] = '</ul>';
 
 		$col1 = self::e(self::tr('GPXTM_VARS_COL1', 'Variable'));
 		$col2 = self::e(self::tr('GPXTM_VARS_COL2', 'Signification'));
 		$col3 = self::e(self::tr('GPXTM_VARS_COL3', 'Valeurs'));
 		$plg  = self::e(self::tr('GPXTM_VARS_PLUGIN', '(plugin)'));
 
-		foreach (Variables::sections() as $section) {
-			$html[] = '<h3 class="mt-4">' . self::e(self::tr('GPXTM_SEC_' . ($section['n'] + 1), $section['title'])) . '</h3>';
+		foreach (Variables::sections($part) as $section) {
+			$html[] = '<h3 class="mt-4 mb-3" style="line-height:1.3;height:auto;overflow:visible;position:static">' . self::e(self::tr('GPXTM_SEC_' . ($section['n'] + 1), $section['title'])) . '</h3>';
+			if (!empty($section['desc'])) {
+				$html[] = '<div class="alert alert-info w-100" style="position:static;margin:0 0 1rem;clear:both">' . self::e(self::tr('GPXTM_SECD_' . ($section['n'] + 1), $section['desc'])) . '</div>';
+			}
 			$html[] = '<table class="table table-striped table-sm">';
 			$html[] = '<thead><tr><th scope="col" style="width:22%">' . $col1 . '</th>'
 				. '<th scope="col" style="width:48%">' . $col2 . '</th>'

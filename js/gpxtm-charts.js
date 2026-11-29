@@ -95,11 +95,46 @@
 		return null;
 	}
 
+	// Lissage d'une courbe : moyenne mobile sur une fenêtre proportionnelle à la longueur de la trace (niveau 1 = 1 %, niveau 10 = 10 %), appliquée deux fois
+	function boxPass(xs, vs, half) {
+		var n = xs.length, out = new Array(n), cum = [0], cnt = [0], i, lo = 0, hi = 0;
+		for (i = 0; i < n; i++) {
+			var ok = typeof vs[i] === 'number' && isFinite(vs[i]);
+			cum.push(cum[i] + (ok ? vs[i] : 0)); cnt.push(cnt[i] + (ok ? 1 : 0));
+		}
+		for (i = 0; i < n; i++) {
+			if (!(typeof vs[i] === 'number' && isFinite(vs[i]))) { out[i] = vs[i]; continue; }
+			while (xs[lo] < xs[i] - half) { lo++; }
+			while (hi < n && xs[hi] <= xs[i] + half) { hi++; }
+			var c = cnt[hi] - cnt[lo];
+			out[i] = c ? (cum[hi] - cum[lo]) / c : vs[i];
+		}
+		return out;
+	}
+	function smoothTracks(tracks, lv) {
+		if (!lv || !(lv.h > 0 || lv.s > 0 || lv.v > 0)) { return tracks; }
+		return tracks.map(function (t) {
+			var pts = t.pts, n = pts.length, copy = Object.assign({}, t), xs = pts.map(function (p) { return p.x; });
+			var len = n ? xs[n - 1] - xs[0] : 0;
+			copy.pts = pts.map(function (p) { return Object.assign({}, p); });
+			KEYS.forEach(function (k) {
+				if (!(lv[k] > 0) || !has(t, k) || !(len > 0)) { return; }
+				var half = len * lv[k] / 200, vs = boxPass(xs, boxPass(xs, pts.map(function (p) { return p[k]; }), half), half);
+				copy.pts.forEach(function (p, i) { if (typeof pts[i][k] === 'number' && isFinite(pts[i][k])) { p[k] = vs[i]; } });
+			});
+			return copy;
+		});
+	}
+	function sourceTracks(inst) { return smoothTracks(inst.pickMode ? (inst.shown || []) : inst.tracks, (inst.options || {}).smooth); }
+
+	// Fichier suivi sur la carte (-1 = automatique : la courbe la plus proche de la souris)
+	function fol(st) { return st.inst.chartFollow === undefined ? -1 : st.inst.chartFollow; }
+
 	function has(tr, k) { return !!(tr.has && tr.has[k]); }
 	function name(st, tr, i) { return tr.name || tr.file || ('#' + (i + 1)); }
 
 	function init(box, inst, o) {
-		var st = { box: box, inst: inst, tracks: inst.pickMode ? (inst.shown || []) : inst.tracks, o: o, follow: -1, on: {}, avail: {} };
+		var st = { box: box, inst: inst, tracks: sourceTracks(inst), o: o, on: {}, avail: {} };
 		var curves = (o.curves && o.curves.length) ? o.curves : ['h'];
 		KEYS.forEach(function (k) {
 			st.avail[k] = inst.tracks.some(function (t) { return has(t, k); });
@@ -132,15 +167,19 @@
 
 		// Plusieurs traces : fichier suivi sur la carte et légende des couleurs
 		if (st.tracks.length > 1 && !inst.pickMode) {
-			if (o.selectable) {
-				var sl = document.createElement('label');
-				sl.appendChild(document.createTextNode((T.follow || 'Follow') + ' :'));
-				var sel = document.createElement('select');
-				var o0 = document.createElement('option'); o0.value = '-1'; o0.textContent = T.auto || 'auto'; sel.appendChild(o0);
-				st.tracks.forEach(function (t, i) { var op = document.createElement('option'); op.value = String(i); op.textContent = name(st, t, i); sel.appendChild(op); });
-				sel.addEventListener('change', function () { st.follow = parseInt(sel.value, 10); });
-				sl.appendChild(sel); bar.appendChild(sl);
-			}
+			// Sélecteur du fichier suivi sur la carte quand la souris survole le graphique (commun à tous les graphiques de la carte)
+			var sl = document.createElement('label');
+			sl.appendChild(document.createTextNode((T.follow || 'Follow') + ' :'));
+			var sel = document.createElement('select');
+			var o0 = document.createElement('option'); o0.value = '-1'; o0.textContent = T.auto || 'auto'; sel.appendChild(o0);
+			st.tracks.forEach(function (t, i) { var op = document.createElement('option'); op.value = String(i); op.textContent = name(st, t, i); sel.appendChild(op); });
+			sel.value = String(fol(st));
+			sel.addEventListener('change', function () {
+				inst.chartFollow = parseInt(sel.value, 10);
+				all.forEach(function (s) { if (s.inst === inst && s.sel) { s.sel.value = sel.value; } });
+			});
+			st.sel = sel;
+			sl.appendChild(sel); bar.appendChild(sl);
 			st.tracks.forEach(function (t, i) {
 				var n = document.createElement('span'), c = document.createElement('span');
 				c.className = 'gpxtm-chartsw'; c.style.background = trackColor(st, t, i);
@@ -153,12 +192,14 @@
 		var cv = document.createElement('canvas'), tip = document.createElement('div');
 		cv.style.cssText = 'display:block;width:100%;touch-action:pan-y';
 		tip.className = 'gpxtm-charttip';
-		box.appendChild(cv); box.appendChild(tip);
-		st.bar = bar; st.cv = cv; st.tip = tip;
+		var cur = document.createElement('div');
+		cur.className = 'gpxtm-chartcursor';
+		box.appendChild(cv); box.appendChild(cur); box.appendChild(tip);
+		st.bar = bar; st.cv = cv; st.tip = tip; st.cur = cur;
 
 		var ev = global.PointerEvent ? ['pointermove', 'pointerleave'] : ['mousemove', 'mouseleave'];
 		cv.addEventListener(ev[0], function (e) { hover(st, e); });
-		cv.addEventListener(ev[1], function () { tip.style.display = 'none'; if (inst.hideMarker) { inst.hideMarker(); } });
+		cv.addEventListener(ev[1], function () { tip.style.display = 'none'; cur.style.display = 'none'; if (inst.hideMarker) { inst.hideMarker(); } });
 
 		all = all.filter(function (s) { return s.box !== box; });
 		all.push(st);
@@ -259,14 +300,16 @@
 			});
 		});
 		ctx.restore(); ctx.setLineDash([]);
-		st.layout = { padL: padL, pw: pw, xs: xs, active: active, Y: Y };
+		st.layout = { padL: padL, pw: pw, xs: xs, active: active, Y: Y, padT: padT, ph: ph };
 	}
+
+	function fg0(st) { return global.getComputedStyle(st.box).color || '#000'; }
 
 	function hover(st, e) {
 		var Lt = st.layout;
 		if (!Lt) { return; }
 		var r = st.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-		if (x < Lt.padL || x > Lt.padL + Lt.pw) { st.tip.style.display = 'none'; return; }
+		if (x < Lt.padL || x > Lt.padL + Lt.pw) { st.tip.style.display = 'none'; st.cur.style.display = 'none'; return; }
 		var dist = (x - Lt.padL) / Lt.pw * Lt.xs, k0 = Lt.active[0], lines = [dist.toFixed(2) + ' ' + UNITS.x], pick = null, gapBest = Infinity, forced = null;
 
 		st.tracks.forEach(function (t, i) {
@@ -277,8 +320,8 @@
 			Lt.active.forEach(function (k) { if (has(t, k) && typeof best[k] === 'number') { parts.push(label(k) + ' ' + best[k].toFixed(k === 'h' ? 0 : 1) + ' ' + UNITS[k]); } });
 			if (parts.length) { lines.push((st.tracks.length > 1 ? name(st, t, i) + ' : ' : '') + parts.join(' | ')); }
 			var gap = (has(t, k0) && typeof best[k0] === 'number') ? Math.abs(Lt.Y(k0, best[k0]) - y) : Infinity;
-			var cand = { point: best, name: name(st, t, i), parts: parts };
-			if (st.follow === i) { forced = cand; }
+			var cand = { point: best, name: name(st, t, i), parts: parts, col: (styleOf(st, k0).color || trackColor(st, t, i)) };
+			if (fol(st) === i) { forced = cand; }
 			if (pick === null || gap < gapBest) { pick = cand; gapBest = gap; }
 		});
 
@@ -288,6 +331,12 @@
 		st.tip.style.left = Math.max(0, left) + 'px'; st.tip.style.top = (e.clientY - bx.top + 12) + 'px';
 
 		if (forced) { pick = forced; }
+
+		// Barre verticale qui suit la souris : couleur de la courbe, en plus lumineux
+		if (pick) {
+			var rgb = rgbOf(pick.col || fg0(st)), lite = 'rgb(' + rgb.map(function (c) { return Math.round(c + (255 - c) * 0.45); }).join(',') + ')';
+			st.cur.style.cssText = 'display:block;left:' + (st.cv.offsetLeft + x) + 'px;top:' + (st.cv.offsetTop + Lt.padT) + 'px;height:' + Lt.ph + 'px;background:' + lite + ';box-shadow:0 0 4px ' + lite;
+		}
 		if (pick && st.inst.showAt) {
 			st.inst.showAt(pick.point, '<strong>' + esc(pick.name) + '</strong><br>' + dist.toFixed(2) + ' km' + (pick.parts.length ? '<br>' + pick.parts.map(esc).join('<br>') : ''));
 		}
@@ -310,8 +359,8 @@
 	function refresh(inst) {
 		all.forEach(function (st) {
 			if (st.inst !== inst || !document.body.contains(st.box)) { return; }
-			st.tracks = inst.pickMode ? (inst.shown || []) : inst.tracks;
-			st.follow = -1;
+			st.tracks = sourceTracks(inst);
+			st.inst.chartFollow = -1;
 			draw(st);
 		});
 	}

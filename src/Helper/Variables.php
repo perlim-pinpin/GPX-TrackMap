@@ -29,7 +29,7 @@ final class Variables
 		if (self::$jsTypes === null) {
 			self::$jsTypes = [];
 
-			foreach (self::sections() as $section) {
+			foreach (self::sections(null) as $section) {
 				foreach ($section['rows'] as $row) {
 					if ($row[0] === 'js') {
 						self::$jsTypes[strtolower($row[1])] = [$row[1], $row[2]];
@@ -44,25 +44,29 @@ final class Variables
 	// Variables du moteur JavaScript du plugin (les autres variables du catalogue ne sont pas utilisées par ce moteur)
 	private const SUPPORTED = [
 		'scrollwheelzoom', 'showmaptypecontroll', 'fullscreenbutton', 'currentlocationbutton',
-		'legende', 'legende_info', 'legende_trk', 'legende_rte', 'legende_wpt',
+		'legende', 'legende_bas', 'legende_info', 'legende_trk', 'legende_rte', 'legende_wpt',
 		'trackover', 'trackclick', 'shtrname', 'shtrcmt', 'shtrdesc', 'shtrx', 'shtrt', 'shtrtwob', 'shtrh', 'shtrrr', 'shtrs', 'shtrv', 'shtrpace',
 		'shtrhr', 'shtrcad', 'shtratemp', 'shtrlatlon', 'shtrtges', 'shtrtgeswob', 'shtrvmitt', 'shtrvmittwob', 'shtrvmittpace', 'shtrvmittpacewob',
 		'shwpname', 'shwptooltip', 'shwpcmt', 'shwpdesc', 'shwptime', 'shwplatlon',
-		'arrowtrack', 'arrowtrackcol', 'arrowsymbol', 'tcols', 'twidth', 'topac', 'trcolmod', 'trcolgraph', 'gintensity', 'trackwpt', 'trackwptname', 'shtrstart', 'shtrziel', 'rcols', 'rwidth', 'ropac',
+		'arrowtrack', 'arrowtrackcol', 'arrowsymbol', 'arrowspace', 'minspeed', 'smoothele', 'smoothslope', 'smoothspeed', 'tcols', 'twidth', 'topac', 'trcolmod', 'trcolgraph', 'gintensity', 'trackwpt', 'trackwptname', 'shtrstart', 'shtrziel', 'rcols', 'rwidth', 'ropac',
 		'defaulticon', 'gpxtracks', 'gpxrouten', 'gpxwegpunkte', 'bildpfad', 'gpxpfad', 'groesseminibild',
 	];
 
 	// Retourne les sections et leurs variables utilisables : les variables du moteur absentes de SUPPORTED sont retirées
 	// et chaque section garde son numéro d'origine ('n') pour retrouver son titre traduit
-	public static function sections(): array
+	public static function sections(?string $tab = 'variables'): array
 	{
 		$out = [];
 
 		foreach (self::allSections() as $n => $section) {
+			if ($tab !== null && ($section['tab'] ?? 'variables') !== $tab) {
+				continue;
+			}
+
 			$rows = array_values(array_filter($section['rows'], static fn ($row) => $row[0] !== 'js' || \in_array(strtolower($row[1]), self::SUPPORTED, true)));
 
 			if ($rows) {
-				$out[] = ['title' => $section['title'], 'rows' => $rows, 'n' => $n];
+				$out[] = ['title' => $section['title'], 'desc' => $section['desc'] ?? '', 'rows' => $rows, 'n' => $n];
 			}
 		}
 
@@ -74,7 +78,8 @@ final class Variables
 	{
 		return [
 			[
-				'title' => 'Fonction',
+				'title' => 'Graphiques affichés',
+				'tab'   => 'charts',
 				'rows'  => [
 					['js', 'Bestaetigung', 'bool', 'true', 'Demande au visiteur s’il accepte le chargement de contenus externes (images de cartes et éventuellement scripts)', null, null],
 					['js', 'Doclang', 'str', '"auto"', 'Langue des textes de la carte et des graphiques', ['"auto"', '"de"', '"en"', '"fr"', '"es"', '"it"', '"nl"'], null],
@@ -94,11 +99,11 @@ final class Variables
 					['plg', 'cpline_s', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe de la pente', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
 					['plg', 'cpcolor_v', 'pstr', null, 'Graphique combiné : couleur de la courbe de la vitesse ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
 					['plg', 'cpline_v', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe de la vitesse', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
-					['plg', 'difcolors', 'pbool', null, 'Donne une couleur différente à chaque fichier GPX de la page (trace et graphiques)', null, 'valeur par défaut : réglage de l’administration'],
 				],
 			],
 			[
 				'title' => 'Template',
+				'tab'   => 'templates',
 				'rows'  => [
 					['plg', 'tmpl', 'pstr', null, 'Fichier modèle (template) utilisé par défaut, situé dans le dossier tmpl du plugin', null, 'tmpl0.html à tmpl5.html, tmpl-complet.html'],
 					['plg', 'ctmpl', 'pstr', null, 'Fichier modèle utilisé pour cette carte uniquement', null, 'ex. ctmpl=tmpl1.html'],
@@ -142,10 +147,11 @@ final class Variables
 			],
 			[
 				'title' => 'Affichage de la carte',
+				'tab'   => 'map',
 				'rows'  => [
-					['syn', 'fichier.gpx:Style', '', null, 'Type de carte, indiqué après le nom du fichier, par exemple {gpxtrackmap}trace.gpx:OSM{/gpxtrackmap}. Les noms s’écrivent sans tenir compte des majuscules. IGN_… : cartes de la France ; Open_Sea, Hiking et Cycling : calques à utiliser avec la variable Overlay', ['Satellit', 'OSM', 'OSMDE', 'Open_Topo', 'TopPlusOpen', 'IGN_Satellite', 'IGN_Plan', 'IGN_Topo', 'No_Map', 'Open_Sea', 'Hiking', 'Cycling'], null],
-					['plg', 'mapstyle', 'pstr', null, 'Carte affichée par défaut : numéro ou nom. 0 = Satellit, 1 = OSM, 2 = OSMDE, 3 = Open Topo, 4 = TopPlusOpen, 5 = IGN Satellite, 6 = IGN Plan, 7 = IGN Topo, 8 = Pas de carte', null, 'valeur par défaut : réglage de l’administration'],
-					['plg', 'maps', 'pstr', null, 'Cartes proposées dans le sélecteur de cartes : numéros ou noms séparés par des virgules. Les numéros 0 à 8 sont les cartes de la variable mapstyle, 9 = Open Sea, 10 = Hiking, 11 = Cycling (calques) ; vide = toutes', null, 'ex. maps=0,1,3,12 ; valeur par défaut : réglage de l’administration'],
+					['syn', 'fichier.gpx:Style', '', null, 'Type de carte, indiqué après le nom du fichier, par exemple {gpxtrackmap}trace.gpx:OSM{/gpxtrackmap}. Les noms s’écrivent sans tenir compte des majuscules. IGN_… : cartes de la France ; Open_Sea, Hiking et Cycling : calques à utiliser avec la variable Overlay', ['Satellit', 'OSM', 'OSMDE', 'Open_Topo', 'TopPlusOpen', 'IGN_Satellite', 'IGN_Plan', 'No_Map', 'Open_Sea', 'Hiking', 'Cycling'], null],
+					['plg', 'mapstyle', 'pstr', null, 'Carte affichée par défaut : numéro ou nom. 0 = Satellit, 1 = OSM, 2 = OSMDE, 3 = Open Topo, 4 = TopPlusOpen, 5 = IGN Satellite, 6 = IGN Plan, 7 = Pas de carte', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'maps', 'pstr', null, 'Cartes proposées dans le sélecteur de cartes : numéros ou noms séparés par des virgules. Les numéros 0 à 7 sont les cartes de la variable mapstyle, 8 = Open Sea, 9 = Hiking, 10 = Cycling (calques) ; vide = toutes', null, 'ex. maps=0,1,3,8 ; valeur par défaut : réglage de l’administration'],
 					['js', 'Maptype', 'str', '""', 'Carte affichée (une des valeurs de fichier.gpx:Style ci-dessus)', null, null],
 					['js', 'Overlay', 'str', '""', 'Calque superposé à la carte (une des valeurs de fichier.gpx:Style ci-dessus) ; vide = aucun calque', null, null],
 					['js', 'Defaultmaptype', 'str', '"OSMDE"', 'Carte affichée quand aucune n’est précisée (une des valeurs de fichier.gpx:Style ci-dessus)', null, null],
@@ -158,47 +164,11 @@ final class Variables
 				],
 			],
 			[
-				'title' => 'Légende',
+				'title' => 'Légende au-dessus de la carte',
+				'desc'  => 'Barre d’informations affichée au-dessus de la carte, une ligne par trace : choisissez les éléments à montrer (nom, distance, dénivelé, altitudes, pente, durées, vitesses…).',
+				'tab'   => 'legends',
 				'rows'  => [
-					['js', 'Legende', 'bool', 'true', 'Affiche ou masque la légende au-dessus de la carte', null, null],
-					['js', 'Legende_fnm', 'bool', 'true', 'Affiche les noms de fichiers dans la légende', null, null],
-					['js', 'Legende_fnm_lm', 'mixed', 'false', 'Affiche après le nom du fichier la date (d), l’heure (t) ou les deux (dt) de dernière modification', ['false', '"d"', '"t"', '"dt"'], null],
-					['js', 'Legende_rr', 'bool', 'true', 'Affiche le dénivelé positif dans la légende', null, null],
-					['js', 'Legende_trk', 'bool', 'true', 'Affiche les traces dès l’ouverture de la page', null, null],
-					['js', 'Legende_rte', 'bool', 'true', 'Affiche les routes dès l’ouverture de la page', null, null],
-					['js', 'Legende_wpt', 'bool', 'true', 'Affiche les waypoints dès l’ouverture de la page', null, null],
-				],
-			],
-			[
-				'title' => 'Étiquette d’informations sur la carte',
-				'rows'  => [
-					['js', 'Shwpname', 'bool', 'true', 'Affiche le contenu du champ name dans l’info du waypoint', null, null],
-					['js', 'Shwptooltip', 'bool', 'false', 'Affiche le contenu du champ name au-dessus du waypoint, dans une info-bulle (osm uniquement)', null, null],
-					['js', 'Shwpcmt', 'bool', 'true', 'Affiche le contenu du champ cmt dans l’info du waypoint', null, null],
-					['js', 'Shwpdesc', 'bool', 'false', 'Affiche le contenu du champ desc dans l’info du waypoint', null, null],
-					['js', 'Shwptime', 'bool', 'false', 'Affiche l’heure dans l’info du waypoint', null, null],
-					['js', 'Shwplatlon', 'bool', 'false', 'Affiche les coordonnées géographiques dans l’info du waypoint', null, null],
-				],
-			],
-			[
-				'title' => 'Informations de la trace',
-				'rows'  => [
-					['js', 'Trackover', 'bool', 'true', 'Affiche l’info de la trace ou de la route quand la souris la survole', null, null],
-					['js', 'Legende_info', 'bool', 'false', 'Affiche les informations de la trace ou de la route dans la ligne de légende', null, null],
-					['js', 'Shtrcmt', 'bool', 'false', 'Affiche le contenu du champ cmt dans l’info de la trace', null, null],
-					['js', 'Shtrdesc', 'bool', 'false', 'Affiche le contenu du champ desc dans l’info de la trace', null, null],
-					['js', 'Shtrtges', 'bool', 'false', 'Affiche la durée totale de la trace', null, null],
-					['js', 'Shtrtgeswob', 'bool', 'false', 'Affiche la durée totale en mouvement', null, null],
-					['js', 'Shtrvmitt', 'bool', 'false', 'Affiche la vitesse moyenne dans l’info de la trace', null, null],
-					['js', 'Shtrvmittwob', 'bool', 'false', 'Affiche la vitesse moyenne en tenant compte des pauses', null, null],
-					['js', 'Shtrvmittpace', 'bool', 'false', 'Affiche la vitesse moyenne en min/km', null, null],
-					['js', 'Shtrvmittpacewob', 'bool', 'false', 'Affiche la vitesse moyenne en min/km en tenant compte des pauses', null, null],
-				],
-			],
-			[
-				'title' => 'Informations de la trace au-dessus de la carte',
-				'rows'  => [
-					['plg', 'showtrackinfo', 'pbool', null, 'Affiche au-dessus de la carte les informations de chaque trace (modèle tmpl-complet) : distance, dénivelés, altitudes, pente, durées, vitesses…', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'showtrackinfo', 'pbool', null, 'Affiche au-dessus de la carte les informations de chaque trace : distance, dénivelés, altitudes, pente, durées, vitesses… Avec tmpl-complet l’option de l’administration suffit ; avec un autre modèle, écrire showtrackinfo=1 dans la balise', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_name', 'pbool', null, 'Au-dessus de la carte : nom de la trace', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_cmt', 'pbool', null, 'Au-dessus de la carte : commentaire', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_desc', 'pbool', null, 'Au-dessus de la carte : description', null, 'valeur par défaut : réglage de l’administration'],
@@ -219,29 +189,72 @@ final class Variables
 				],
 			],
 			[
-				'title' => 'Informations de la bulle',
+				'title' => 'Étiquette d’informations sur la carte',
+				'tab'   => 'waypoints',
 				'rows'  => [
-					['js', 'Trackclick', 'bool', 'true', 'Affiche l’info de la trace ou de la route quand on clique dessus', null, null],
+					['js', 'Shwpname', 'bool', 'false', 'Affiche le contenu du champ name dans l’info du waypoint', null, null],
+					['js', 'Shwptooltip', 'bool', 'false', 'Affiche le contenu du champ name au-dessus du waypoint, dans une info-bulle (osm uniquement)', null, null],
+					['js', 'Shwpcmt', 'bool', 'false', 'Affiche le contenu du champ cmt dans l’info du waypoint', null, null],
+					['js', 'Shwpdesc', 'bool', 'false', 'Affiche le contenu du champ desc dans l’info du waypoint', null, null],
+					['js', 'Shwptime', 'bool', 'false', 'Affiche l’heure dans l’info du waypoint', null, null],
+					['js', 'Shwplatlon', 'bool', 'false', 'Affiche les coordonnées géographiques dans l’info du waypoint', null, null],
+				],
+			],
+			[
+				'title' => 'Légende au-dessous de la carte',
+				'desc'  => 'Légende avec cases à cocher (traces, routes, waypoints) : sous la carte avec Legende_bas, ou sur la carte avec Legende. Les trois variables Legende_trk, Legende_rte et Legende_wpt et Legende_info s’appliquent aux deux.',
+				'tab'   => 'legends',
+				'rows'  => [
+					['js', 'Legende', 'bool', 'false', 'Affiche la légende sur la carte (liste des traces, routes et waypoints avec cases à cocher) ; Legende=1 ou Legende=0', null, 'valeur par défaut : réglage de l’administration'],
+					['js', 'Legende_bas', 'bool', 'false', 'Affiche la même légende sous la carte, au lieu de la placer sur la carte ; Legende_bas=1 ou Legende_bas=0', null, 'valeur par défaut : réglage de l’administration'],
+					['js', 'Legende_trk', 'bool', 'true', 'Coche les traces dans la légende (affichées dès l’ouverture de la page)', null, null],
+					['js', 'Legende_rte', 'bool', 'true', 'Coche les routes dans la légende (affichées dès l’ouverture de la page)', null, null],
+					['js', 'Legende_wpt', 'bool', 'true', 'Coche les waypoints dans la légende (affichés dès l’ouverture de la page)', null, null],
+					['js', 'Legende_info', 'bool', 'false', 'Ajoute à chaque ligne de la légende les informations de la trace ou de la route (distance, dénivelé, durée)', null, null],
+				],
+			],
+			[
+				'title' => 'Légende au-dessus de la carte (suite)',
+				'tab'   => 'legends',
+				'rows'  => [],
+			],
+			[
+				'title' => 'Informations de la bulle',
+				'desc'  => 'Informations affichées dans la bulle qui s’ouvre au survol ou au clic sur une trace : choisissez les éléments à montrer.',
+				'tab'   => 'legends',
+				'rows'  => [
+					['js', 'Trackover', 'bool', 'false', 'Affiche l’info de la trace ou de la route quand la souris la survole', null, null],
+					['js', 'Shtrcmt', 'bool', 'false', 'Affiche le contenu du champ cmt dans l’info de la trace', null, null],
+					['js', 'Shtrdesc', 'bool', 'false', 'Affiche le contenu du champ desc dans l’info de la trace', null, null],
+					['js', 'Minspeed', 'num', '1.8', 'Vitesse minimale (km/h) pour qu’un déplacement compte dans la durée en mouvement : en dessous, le point est considéré comme une pause (durée et vitesse moyennes en mouvement)', null, null],
+					['js', 'Shtrtges', 'bool', 'false', 'Affiche la durée totale de la trace', null, null],
+					['js', 'Shtrtgeswob', 'bool', 'false', 'Affiche la durée totale en mouvement', null, null],
+					['js', 'Shtrvmitt', 'bool', 'false', 'Affiche la vitesse moyenne dans l’info de la trace', null, null],
+					['js', 'Shtrvmittwob', 'bool', 'false', 'Affiche la vitesse moyenne en tenant compte des pauses', null, null],
+					['js', 'Shtrvmittpace', 'bool', 'false', 'Affiche la vitesse moyenne en min/km', null, null],
+					['js', 'Shtrvmittpacewob', 'bool', 'false', 'Affiche la vitesse moyenne en min/km en tenant compte des pauses', null, null],
+					['js', 'Trackclick', 'bool', 'false', 'Affiche l’info de la trace ou de la route quand on clique dessus', null, null],
 					['plg', 'showclickalt', 'pbool', null, 'Affiche l’altitude du point cliqué dans l’infobulle de la trace (équivalent de Shtrh)', null, 'valeur par défaut : réglage de l’administration'],
 					['js', 'Shtrname', 'bool', 'false', 'Affiche le contenu du champ name dans l’info de la trace', null, null],
-					['js', 'Shtrx', 'bool', 'true', 'Affiche la distance dans l’info de la trace', null, null],
-					['js', 'Shtrt', 'bool', 'true', 'Affiche la durée dans l’info de la trace', null, null],
+					['js', 'Shtrx', 'bool', 'false', 'Affiche la distance dans l’info de la trace', null, null],
+					['js', 'Shtrt', 'bool', 'false', 'Affiche la durée dans l’info de la trace', null, null],
 					['js', 'Shtrtwob', 'bool', 'false', 'Affiche la durée en mouvement dans l’info de la trace', null, null],
 					['js', 'Shtrtabs', 'mixed', 'false', 'Affiche l’heure absolue au lieu du temps écoulé depuis le départ : dans l’info au clic ou au survol (k), comme graduation de l’axe du graphique (p), ou les deux (kp)', ['false', '"k"', '"p"', '"kp"'], null],
 					['js', 'Movevmin', 'num', '1', 'Vitesse minimale pour considérer qu’il y a mouvement', null, null],
-					['js', 'Shtrh', 'bool', 'true', 'Affiche l’altitude dans l’info de la trace', null, null],
-					['js', 'Shtrrr', 'bool', 'true', 'Affiche le dénivelé positif cumulé dans l’info de la trace', null, null],
-					['js', 'Shtrs', 'bool', 'true', 'Affiche la pente dans l’info de la trace', null, null],
-					['js', 'Shtrv', 'bool', 'true', 'Affiche la vitesse dans l’info de la trace', null, null],
+					['js', 'Shtrh', 'bool', 'false', 'Affiche l’altitude dans l’info de la trace', null, null],
+					['js', 'Shtrrr', 'bool', 'false', 'Affiche le dénivelé positif cumulé dans l’info de la trace', null, null],
+					['js', 'Shtrs', 'bool', 'false', 'Affiche la pente dans l’info de la trace', null, null],
+					['js', 'Shtrv', 'bool', 'false', 'Affiche la vitesse dans l’info de la trace', null, null],
 					['js', 'Shtrpace', 'bool', 'false', 'Affiche l’allure (pace) dans l’info de la trace', null, null],
-					['js', 'Shtrhr', 'bool', 'true', 'Affiche la fréquence cardiaque dans l’info de la trace', null, null],
-					['js', 'Shtrcad', 'bool', 'true', 'Affiche la cadence de pédalage dans l’info de la trace', null, null],
-					['js', 'Shtratemp', 'bool', 'true', 'Affiche la température dans l’info de la trace', null, null],
+					['js', 'Shtrhr', 'bool', 'false', 'Affiche la fréquence cardiaque dans l’info de la trace', null, null],
+					['js', 'Shtrcad', 'bool', 'false', 'Affiche la cadence de pédalage dans l’info de la trace', null, null],
+					['js', 'Shtratemp', 'bool', 'false', 'Affiche la température dans l’info de la trace', null, null],
 					['js', 'Shtrlatlon', 'bool', 'false', 'Affiche les coordonnées géographiques du point de la trace', null, null],
 				],
 			],
 			[
 				'title' => 'Graphique',
+				'tab'   => 'charts',
 				'rows'  => [
 					['plg', 'gcolors', 'pstr', null, 'Couleurs des graphiques de cette carte, dans l’ordre des fichiers GPX ; vide = couleur de chaque trace', null, 'ex. gcolors=#ff8800,#0088ff'],
 					['plg', 'gcolor', 'pstr', null, 'Couleur des graphiques (raccourci de gcolors pour un seul fichier GPX)', null, 'ex. gcolor=#ff8800'],
@@ -252,14 +265,18 @@ final class Variables
 					['js', 'Profilfillopac', 'num', '0', 'Saturation de la couleur sous la courbe du profil (0 à 1 ; 0 = désactivé)', null, null],
 					['plg', 'satprofile', 'pstr', null, 'Saturation de la couleur sous la courbe du profil (0 à 1) ; équivalent de Profilfillopac', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'profilecolor', 'pstr', null, 'Couleur de la première trace et des profils', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
+					['js', 'Smoothele', 'num', '0', 'Lissage de la courbe d’altitude (dénivelé) : de 0 (aucun) à 10 (maximum). La fenêtre de lissage représente 1 % (niveau 1) à 10 % (niveau 10) de la longueur de la trace', null, 'ex. Smoothele=3'],
+					['js', 'Smoothslope', 'num', '0', 'Lissage de la courbe de pente : de 0 (aucun) à 10 (maximum) ; la pente est très irrégulière, un niveau 4 à 6 la rend lisible', null, 'ex. Smoothslope=5'],
+					['js', 'Smoothspeed', 'num', '0', 'Lissage de la courbe de vitesse : de 0 (aucun) à 10 (maximum)', null, 'ex. Smoothspeed=4'],
+					['js', 'Trcolgraph', 'bool', 'false', 'Colore aussi les graphiques avec l’échelle de Trcolmod (la courbe prend, en chaque point, la couleur de la valeur choisie)', null, null],
+					['js', 'Gintensity', 'str', '""', 'Intensité de la couleur des graphiques selon les données : couleur claire pour les valeurs faibles, de plus en plus intense pour les fortes. true = selon la courbe elle-même ; h, s ou v = selon l’altitude, la pente ou la vitesse', ['""', '"true"', '"h"', '"s"', '"v"'], null],
 				],
 			],
 			[
 				'title' => 'Fichier GPX',
+				'tab'   => 'track',
 				'rows'  => [
 					['js', 'Gpxtracks', 'bool', 'true', 'Charge les traces du fichier GPX', null, null],
-					['js', 'Gpxrouten', 'bool', 'true', 'Charge les routes du fichier GPX', null, null],
-					['js', 'Gpxwegpunkte', 'bool', 'true', 'Charge les waypoints du fichier GPX', null, null],
 					['js', 'Gpxpfad', 'str', '""', 'Chemin du dossier des fichiers GPX (déjà renseigné par le plugin)', null, null],
 					['plg', 'gpxpath', 'pstr', null, 'Dossier des fichiers GPX, dans le dossier images du site', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'downloadgpx', 'pbool', null, 'Affiche le bouton de téléchargement du fichier GPX', null, 'valeur par défaut : réglage de l’administration'],
@@ -290,19 +307,18 @@ final class Variables
 			],
 			[
 				'title' => 'Affichage de la trace',
+				'tab'   => 'track',
 				'rows'  => [
+					['plg', 'difcolors', 'pbool', null, 'Donne une couleur différente à chaque fichier GPX de la page (trace et graphiques)', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'colors', 'pstr', null, 'Couleurs des traces de cette carte, dans l’ordre des fichiers GPX ; les graphiques reprennent la couleur de leur trace', null, 'ex. colors=#ff0000,#0000ff pour a.gpx,b.gpx'],
 					['plg', 'color', 'pstr', null, 'Couleur de la trace (raccourci de colors pour un seul fichier GPX)', null, 'ex. color=#0000ff'],
 					['js', 'Tcols', 'str', '"#ff0000,#00ff00,#0000ff,#eeee00,#ff00ff,#00ffff,#000000"', 'Couleurs des traces (codes #rrggbb séparés par des virgules)', null, null],
 					['js', 'Twidth', 'num', '2', 'Épaisseur de la ligne des traces', null, null],
 					['js', 'Topac', 'num', '0.8', 'Opacité de la couleur des traces (0 à 1)', null, null],
 					['js', 'Trcolmod', 'str', '""', 'Colore la trace selon l’altitude (h), la pente (s), la vitesse (v), la cadence (cad), la fréquence cardiaque (hr) ou la température (atemp)', ['""', '"h"', '"s"', '"v"', '"hr"', '"cad"', '"atemp"'], null],
-					['js', 'Trcolgraph', 'bool', 'false', 'Colore aussi les graphiques avec l’échelle de Trcolmod (la courbe prend, en chaque point, la couleur de la valeur choisie)', null, null],
-					['js', 'Gintensity', 'str', '""', 'Intensité de la couleur des graphiques selon les données : couleur claire pour les valeurs faibles, de plus en plus intense pour les fortes. true = selon la courbe elle-même ; h, s ou v = selon l’altitude, la pente ou la vitesse', ['""', '"true"', '"h"', '"s"', '"v"'], null],
-					['js', 'Trackwpt', 'str', '"off"', 'Mode « un repère par trace » (dossier de GPX) : seul un repère par fichier est affiché ; un clic sur le repère affiche la trace et ses graphiques. Choix du repère : start (départ), finish (arrivée), highest (point culminant), first ou last (premier ou dernier waypoint du fichier), name (waypoint dont le nom contient Trackwptname)', ['"off"', '"start"', '"finish"', '"highest"', '"first"', '"last"', '"name"'], null],
-					['js', 'Trackwptname', 'str', '""', 'Avec Trackwpt=name : texte cherché dans le nom des waypoints de chaque fichier (sans tenir compte des majuscules) ; à défaut, le premier waypoint du fichier, puis le départ', null, null],
 					['js', 'Arrowtrack', 'bool', 'false', 'Affiche sur la trace une flèche qui indique le sens du déplacement', null, null],
 					['js', 'Arrowtrackcol', 'str', '""', 'Couleur de la flèche ; si vide, la couleur de la trace est utilisée', null, null],
+					['js', 'Arrowspace', 'num', '220', 'Distance entre deux flèches de direction, en pixels de l’écran (60 à 1000)', null, null],
 					['js', 'Arrowsymbol', 'str', '"➤"', 'Symbole de la flèche, pour les traces et les routes', null, null],
 					['js', 'Shtrstart', 'bool', 'false', 'Marque le début de la trace', null, null],
 					['js', 'Shtrziel', 'bool', 'false', 'Marque la fin de la trace', null, null],
@@ -318,7 +334,9 @@ final class Variables
 			],
 			[
 				'title' => 'Waypoints',
+				'tab'   => 'waypoints',
 				'rows'  => [
+					['js', 'Gpxwegpunkte', 'bool', 'true', 'Charge les waypoints du fichier GPX', null, null],
 					['js', 'Shwpshadow', 'bool', 'true', 'Affiche les icônes des waypoints avec une ombre', null, null],
 					['js', 'Wpcluster', 'bool', 'false', 'Regroupe en cluster les waypoints trop proches les uns des autres', null, null],
 					['js', 'Defaulticon', 'str', '""', 'Icône affichée quand le fichier GPX n’en précise aucune ou une icône inconnue ; la liste des icônes est dans l’onglet Waypoint', null, null],
@@ -326,6 +344,7 @@ final class Variables
 			],
 			[
 				'title' => 'Photos',
+				'tab'   => 'photos',
 				'rows'  => [
 					['plg', 'showimages', 'pbool', null, 'Affiche sous la carte les photos portant le nom du fichier GPX', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'geoimg', 'pbool', null, 'Affiche sur la carte les photos contenant des coordonnées GPS', null, 'valeur par défaut : réglage de l’administration'],
@@ -337,7 +356,9 @@ final class Variables
 			],
 			[
 				'title' => 'Routes : paramètres spécifiques',
+				'tab'   => 'routes',
 				'rows'  => [
+					['js', 'Gpxrouten', 'bool', 'true', 'Charge les routes du fichier GPX', null, null],
 					['js', 'Rcols', 'str', '"#800000,#008000,#000080,#808000,#800080,#008080,#808080"', 'Couleurs des routes (codes #rrggbb séparés par des virgules)', null, null],
 					['js', 'Rwidth', 'num', '2', 'Épaisseur de la ligne des routes', null, null],
 					['js', 'Ropac', 'num', '0.8', 'Opacité de la couleur des routes (0 à 1)', null, null],
@@ -350,6 +371,65 @@ final class Variables
 					['js', 'Routemarker', 'mixed', '""', 'Distance en km entre les marqueurs placés sur la route ; vide = aucun marqueur (osm uniquement)', null, null],
 				],
 			],
+			[
+				'title' => 'Dossiers de GPX (modèle tmpl-dossier)',
+				'tab'   => 'templates',
+				'rows'  => [
+					['js', 'Trackwpt', 'str', '"off"', 'Mode « un repère par trace » (dossier de GPX) : seul un repère par fichier est affiché ; un clic sur le repère affiche la trace et ses graphiques. Choix du repère : start (départ), finish (arrivée), highest (point culminant), first ou last (premier ou dernier waypoint du fichier), name (waypoint dont le nom contient Trackwptname)', ['"off"', '"start"', '"finish"', '"highest"', '"first"', '"last"', '"name"'], null],
+					['js', 'Trackwptname', 'str', '""', 'Avec Trackwpt=name : texte cherché dans le nom des waypoints de chaque fichier (sans tenir compte des majuscules) ; à défaut, le premier waypoint du fichier, puis le départ', null, null],
+				],
+			],
 		];
+	}
+
+	/**
+	 * Variable de la balise qui correspond à chaque réglage de l'administration (nom du champ => nom de la variable).
+	 * Utilisé pour afficher le nom de la variable sous chaque réglage.
+	 */
+	public static function paramHints(): array
+	{
+		// Réglages dont le nom diffère de celui de la variable
+		$hints = [
+			'phpFullscreenbutton' => 'Fullscreenbutton', 'usenavigator' => 'Currentlocationbutton', 'showstart' => 'Shtrstart',
+			'showfinish' => 'Shtrziel', 'phpLegende' => 'Legende', 'trackwidth' => 'Twidth', 'gpxpath' => 'Gpxpfad',
+			'gpximagepath' => 'Bildpfad', 'tmpl' => 'Template',
+		];
+
+		// Les autres réglages portent le nom de leur variable (insensible à la casse)
+		$known = [];
+		foreach (self::sections(null) as $section) {
+			foreach ($section['rows'] as $row) {
+				if (\in_array($row[0], ['js', 'plg'], true)) {
+					$known[strtolower($row[1])] = $row[1];
+				}
+			}
+		}
+		foreach (['downloadgpx', 'downloadtext', 'downloadcolor', 'difcolors', 'profilecolor', 'satprofile', 'showelevation', 'showslope', 'showspeed',
+			'showcombined', 'combcurves', 'smoothele', 'smoothslope', 'smoothspeed', 'showimages', 'geoimg', 'recenter', 'mapstyle', 'maps', 'map_width', 'map_height', 'showtrackinfo', 'showclickalt'] as $name) {
+			$hints[$name] ??= $known[$name] ?? $name;
+		}
+
+		foreach (['hpmap', 'spmap', 'vpmap', 'cpmap'] as $chart) {
+			$hints[$chart . '_width']  = $chart . '_width';
+			$hints[$chart . '_height'] = $chart . '_height';
+		}
+		foreach (['h', 's', 'v'] as $c) {
+			$hints['cpcolor_' . $c] = 'cpcolor_' . $c;
+			$hints['cpline_' . $c]  = 'cpline_' . $c;
+		}
+		foreach (['name', 'cmt', 'desc', 'dist', 'gain', 'alt', 'slope', 'date', 'time', 'moving', 'speed', 'speedmov', 'pace', 'pacemov', 'hr', 'cad', 'temp'] as $b) {
+			$hints['bar_' . $b] = 'bar_' . $b;
+		}
+
+		// Informations de la trace (Shtr*), des waypoints (Shwp*), survol et clic, légende
+		foreach ([
+			'shtrname', 'shtrcmt', 'shtrdesc', 'shtrx', 'shtrcad', 'shtrhr', 'shtratemp', 'shtrt', 'shtrtwob', 'shtrtges', 'shtrtgeswob', 'shtrrr', 'shtrs', 'shtrv',
+			'shtrpace', 'shtrvmitt', 'shtrvmittwob', 'shtrvmittpace', 'shtrvmittpacewob', 'shtrlatlon', 'trackover', 'trackclick', 'legende_bas', 'legende_info',
+			'shwpname', 'shwptooltip', 'shwpcmt', 'shwpdesc', 'shwptime', 'shwplatlon', 'defaulticon',
+		] as $name) {
+			$hints[$name] = $known[$name] ?? $name;
+		}
+
+		return $hints;
 	}
 }

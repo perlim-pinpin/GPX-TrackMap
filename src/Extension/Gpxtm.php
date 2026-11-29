@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.3.0
+ * @version      2.8.2
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -18,6 +18,7 @@ use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\LanguageFactoryInterface;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Session\Session;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
@@ -50,32 +51,35 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	];
 
 	// Styles de carte disponibles (l'index correspond au paramètre "mapstyle")
-	// Cartes disponibles : numéro => [clé du fond de carte, nom du style dans la balise]. 0 à 8 : fonds de carte ; 9 à 11 : calques
+	// Cartes disponibles : numéro => [clé du fond de carte, nom du style dans la balise]. 0 à 7 : fonds de carte ; 8 à 10 : calques
 	private const MAPS = [
 		0 => ['satellit', 'Satellit'],        1 => ['osm', 'OSM'],                 2  => ['osmde', 'OSMDE'],
 		3 => ['opentopo', 'Open_Topo'],       4 => ['topplusopen', 'TopPlusOpen'], 5  => ['ignsatellite', 'IGN_Satellite'],
-		6 => ['ignplan', 'IGN_Plan'],         7 => ['igntopo', 'IGN_Topo'],        8  => ['nomap', 'No_Map'],
-		9 => ['opensea', 'Open_Sea'],         10 => ['hiking', 'Hiking'],          11 => ['cycling', 'Cycling'],
+		6 => ['ignplan', 'IGN_Plan'],         7 => ['nomap', 'No_Map'],
+		8 => ['opensea', 'Open_Sea'],         9 => ['hiking', 'Hiking'],           10 => ['cycling', 'Cycling'],
 	];
 
 	// Options oui/non réglables dans l'administration  :
 	// informations de la trace au clic (Shtr*) et waypoints (Shwp*, Wpcluster)
 	private const SWITCHES = [
-		'shtrname' => 0, 'shtrcmt' => 0, 'shtrdesc' => 0, 'shtrx' => 1, 'shtrcad' => 1, 'shtrhr' => 1, 'shtratemp' => 1, 'shtrt' => 1,
-		'shtrtwob' => 0, 'shtrtges' => 0, 'shtrtgeswob' => 0, 'shtrrr' => 1, 'shtrs' => 1, 'shtrv' => 1, 'shtrpace' => 0,
+		'shtrname' => 0, 'shtrcmt' => 0, 'shtrdesc' => 0, 'shtrx' => 0, 'shtrcad' => 0, 'shtrhr' => 0, 'shtratemp' => 0, 'shtrt' => 0,
+		'shtrtwob' => 0, 'shtrtges' => 0, 'shtrtgeswob' => 0, 'shtrrr' => 0, 'shtrs' => 0, 'shtrv' => 0, 'shtrpace' => 0,
 		'shtrvmitt' => 0, 'shtrvmittwob' => 0, 'shtrvmittpace' => 0, 'shtrvmittpacewob' => 0, 'shtrlatlon' => 0,
-		'trackover' => 1, 'trackclick' => 1, 'legende_info' => 0,
-		'shwpname' => 1, 'shwptooltip' => 0, 'shwpcmt' => 1, 'shwpdesc' => 0, 'shwptime' => 0, 'shwplatlon' => 0,
+		'trackover' => 0, 'trackclick' => 0, 'legende_info' => 0, 'legende_bas' => 0,
+		'shwpname' => 0, 'shwptooltip' => 0, 'shwpcmt' => 0, 'shwpdesc' => 0, 'shwptime' => 0, 'shwplatlon' => 0,
 	];
 
 	// Informations de la trace affichées au-dessus de la carte (modèle tmpl-complet) : élément => affiché par défaut
-	private const BAR = ['name' => 0, 'cmt' => 0, 'desc' => 0, 'dist' => 1, 'gain' => 1, 'alt' => 1, 'slope' => 1, 'date' => 1, 'time' => 0, 'moving' => 0, 'speed' => 0, 'speedmov' => 0, 'pace' => 0, 'pacemov' => 0, 'hr' => 1, 'cad' => 1, 'temp' => 1];
+	private const BAR = ['name' => 0, 'cmt' => 0, 'desc' => 0, 'dist' => 0, 'gain' => 0, 'alt' => 0, 'slope' => 0, 'date' => 0, 'time' => 0, 'moving' => 0, 'speed' => 0, 'speedmov' => 0, 'pace' => 0, 'pacemov' => 0, 'hr' => 0, 'cad' => 0, 'temp' => 0];
 
 	// Variables dont les valeurs texte sont ramenées en minuscules (insensibles à la casse)
-	private const LOWER_VALUES = ['Doclang', 'Unit', 'Trcolmod', 'Trackwpt', 'Gintensity', 'Legende_fnm_lm', 'Shtrtabs'];
+	private const LOWER_VALUES = ['Doclang', 'Unit', 'Trcolmod', 'Trackwpt', 'Gintensity', 'Shtrtabs'];
 
 	// Version : ajoutée à l'adresse des scripts pour que le navigateur recharge les fichiers modifiés
-	private const VERSION = '2.3.0';
+	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
+	private const UPLOAD_MAX = 20971520;
+
+	private const VERSION = '2.8.2';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -99,7 +103,158 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	{
 		return [
 			'onContentPrepare' => 'onContentPrepare',
+			'onAjaxGpxtm'      => 'onAjaxGpxtm',
 		];
+	}
+
+	// Dossier des fichiers GPX demandé dans l'administration : chemin relatif à /images/, sans remontée dans l'arborescence ; vide si invalide
+	private static function uploadFolder(string $folder): string
+	{
+		$folder = trim(str_replace(['\\', '..'], ['/', ''], $folder), "/ \t");
+		$folder = (string) preg_replace('/[^\p{L}\p{N}_\-\/ ]/u', '', $folder);
+
+		return trim((string) preg_replace('#/+#', '/', $folder), '/');
+	}
+
+	// Nom de fichier nettoyé (sans chemin), extension .gpx obligatoire ; chaîne vide si refusé
+	private static function uploadName(string $name): string
+	{
+		$name = basename(str_replace('\\', '/', $name));
+		$name = (string) preg_replace('/[^\p{L}\p{N}_.\- ()]/u', '_', $name);
+		$name = trim(str_replace('..', '_', $name), '. ');
+
+		return preg_match('/^[^.].*\.gpx$/i', $name) ? substr($name, 0, -4) . '.gpx' : '';
+	}
+
+	// Vrai si le fichier est un document XML dont l'élément racine est « gpx »
+	private static function isGpxFile(string $path): bool
+	{
+		// Les déclarations d'entités (DOCTYPE) n'ont pas leur place dans un fichier GPX
+		if (stripos((string) file_get_contents($path, false, null, 0, 8192), '<!ENTITY') !== false) {
+			return false;
+		}
+
+		$previous = libxml_use_internal_errors(true);
+		$xml      = simplexml_load_file($path, 'SimpleXMLElement', LIBXML_NONET);
+		libxml_clear_errors();
+		libxml_use_internal_errors($previous);
+
+		return $xml !== false && strtolower($xml->getName()) === 'gpx';
+	}
+
+	// Dossiers déjà présents dans /images/ (chemins relatifs, 4 niveaux au plus) : choix du dossier de destination dans l'administration
+	private static function listFolders(string $base, string $rel = '', int $depth = 0, array &$out = []): array
+	{
+		if ($depth > 4 || \count($out) >= 500) {
+			return $out;
+		}
+		foreach ((array) glob($base . ($rel !== '' ? '/' . $rel : '') . '/*', GLOB_ONLYDIR) as $d) {
+			if (is_link($d)) {
+				continue;
+			}
+			$sub   = ($rel !== '' ? $rel . '/' : '') . basename($d);
+			$out[] = $sub;
+			self::listFolders($base, $sub, $depth + 1, $out);
+		}
+		if ($depth === 0) {
+			natcasesort($out);
+			$out = array_values($out);
+		}
+
+		return $out;
+	}
+
+	// Liste des fichiers .gpx d'un dossier
+	private static function listGpx(string $dir): array
+	{
+		$files = [];
+		foreach ((array) glob($dir . '/*') as $f) {
+			if (is_file($f) && strtolower(pathinfo($f, PATHINFO_EXTENSION)) === 'gpx') {
+				$files[] = basename($f);
+			}
+		}
+		natcasesort($files);
+
+		return array_values($files);
+	}
+
+	/**
+	 * Appelé par com_ajax (index.php?option=com_ajax&plugin=gpxtm&group=content&format=json) depuis l'administration :
+	 * liste ou envoi d'un fichier GPX dans le dossier des fichiers GPX. Réservé aux administrateurs du plugin, avec jeton de sécurité.
+	 */
+	public function onAjaxGpxtm($event = null)
+	{
+		$result = $this->handleAjax();
+
+		if (\is_object($event) && method_exists($event, 'addResult')) {
+			$event->addResult($result);
+			return null;
+		}
+		if (\is_object($event) && method_exists($event, 'updateEventResult')) {
+			$event->updateEventResult($result);
+			return null;
+		}
+
+		return $result;
+	}
+
+	private function handleAjax(): array
+	{
+		$app = $this->getApplication();
+		$app->getLanguage()->load('plg_content_gpxtm', JPATH_ADMINISTRATOR);
+
+		$fail = static fn (string $key, string $code = 'error', ...$args): array => ['ok' => false, 'code' => $code, 'error' => $args ? Text::sprintf($key, ...$args) : Text::_($key)];
+
+		if (!$app->isClient('administrator') || !Session::checkToken('post')) {
+			return $fail('GPXTM_UP_ERR_TOKEN');
+		}
+		$user = $app->getIdentity();
+		if (!$user || !$user->authorise('core.manage', 'com_plugins') || !$user->authorise('core.edit', 'com_plugins')) {
+			return $fail('GPXTM_UP_ERR_RIGHTS');
+		}
+
+		$input  = $app->getInput();
+		$folder = self::uploadFolder((string) $input->post->get('folder', 'gpx', 'string'));
+		$dir    = JPATH_ROOT . '/images' . ($folder !== '' ? '/' . $folder : '');
+		$shown  = 'images' . ($folder !== '' ? '/' . $folder : '');
+
+		if ($input->post->get('action', 'list', 'cmd') === 'folders') {
+			return ['ok' => true, 'folders' => self::listFolders(JPATH_ROOT . '/images')];
+		}
+
+		if ($input->post->get('action', 'list', 'cmd') !== 'upload') {
+			return ['ok' => true, 'dir' => $shown, 'files' => is_dir($dir) ? self::listGpx($dir) : []];
+		}
+
+		$file = $_FILES['gpxfile'] ?? null;
+		if (!\is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+			return $fail('GPXTM_UP_ERR_NOFILE');
+		}
+		if ($file['error'] !== UPLOAD_ERR_OK) {
+			return $fail('GPXTM_UP_ERR_GENERIC');
+		}
+		if ($file['size'] > self::UPLOAD_MAX) {
+			return $fail('GPXTM_UP_ERR_SIZE', 'error', (self::UPLOAD_MAX / 1048576) . ' MB');
+		}
+		$name = self::uploadName((string) $file['name']);
+		if ($name === '') {
+			return $fail('GPXTM_UP_ERR_EXT');
+		}
+		if (!is_uploaded_file((string) $file['tmp_name']) || !self::isGpxFile((string) $file['tmp_name'])) {
+			return $fail('GPXTM_UP_ERR_INVALID');
+		}
+		if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+			return $fail('GPXTM_UP_ERR_WRITE');
+		}
+		if (is_file($dir . '/' . $name) && !$input->post->get('overwrite', 0, 'int')) {
+			return $fail('GPXTM_UP_EXISTS', 'exists', $name);
+		}
+		if (!@move_uploaded_file((string) $file['tmp_name'], $dir . '/' . $name)) {
+			return $fail('GPXTM_UP_ERR_WRITE');
+		}
+		@chmod($dir . '/' . $name, 0644);
+
+		return ['ok' => true, 'dir' => $shown, 'name' => $name, 'files' => self::listGpx($dir), 'message' => Text::sprintf('GPXTM_UP_OK', $name, $shown)];
 	}
 
 	// Événement Joomla déclenché lors de la préparation du contenu
@@ -288,8 +443,8 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return (string) preg_replace('/[\s_\-]+/', '', strtolower($name));
 	}
 
-	// Numéro (0 à 11) d'une carte donnée par son numéro ou son nom ; null si inconnue
-	private static function mapIndex(string $value, int $max = 11): ?int
+	// Numéro (0 à 10) d'une carte donnée par son numéro ou son nom ; null si inconnue
+	private static function mapIndex(string $value, int $max = 10): ?int
 	{
 		$value = trim($value);
 		if ($value !== '' && ctype_digit($value)) {
@@ -376,7 +531,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 		// Cas où l'utilisateur met un ; au lieu de : entre le GPX et le style de carte
 		if ($pos === false) {
-			$kaart = self::mapIndex($cmd, 8);
+			$kaart = self::mapIndex($cmd, 7);
 			if ($kaart !== null) {
 				$pars->set("mapstyle", $kaart);
 			}
@@ -481,7 +636,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				// Nom d'icône de waypoint
 				$value = (string) preg_replace('/[^A-Za-z0-9_ \-]/', '', $value);
 			} elseif ($canonical === 'mapstyle') {
-				$idx = self::mapIndex($value, 8);
+				$idx = self::mapIndex($value, 7);
 				if ($idx === null) {
 					return;
 				}
@@ -760,10 +915,14 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					$barItems[] = $barKey;
 				}
 			}
+			// Modèle sans zone d'informations : elle est ajoutée au-dessus de la carte quand la balise demande showtrackinfo=1
+			if (strpos($gpxmap, 'id="' . $mapid . 'trackinfo"') === false && isset($explicit['showtrackinfo']) && $pars->get("showtrackinfo", 0) == 1) {
+				$gpxmap = '<div id="' . $mapid . 'trackinfo" class="gpxtm-trackinfo" style="width:' . $pars->get("map_width") . '"></div>' . "\n" . $gpxmap;
+			}
 			$gpxmap = str_replace('id="' . $mapid . 'trackinfo"', 'id="' . $mapid . 'trackinfo" data-items="' . implode(',', $barItems) . '"', $gpxmap);
 
 			// Informations de la trace au-dessus de la carte (modèle tmpl-complet) : masquées si l'option est désactivée
-			if ($pars->get("showtrackinfo", 1) != 1) {
+			if ($pars->get("showtrackinfo", 0) != 1) {
 				$gpxmap = str_replace('id="' . $mapid . 'trackinfo"', 'id="' . $mapid . 'trackinfo_off" hidden', $gpxmap);
 			}
 
@@ -837,13 +996,13 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				'bildpfad'              => $imgUrl,
 				'gpxpfad'               => $gpxUrl,
 				'doclang'               => $doclang,
-				'shtrh'                 => $yesNo($pars->get("showclickalt", 1)),
+				'shtrh'                 => $yesNo($pars->get("showclickalt", 0)),
 				'currentlocationbutton' => $yesNo($pars->get("usenavigator")),
 				'shtrstart'             => $yesNo($pars->get("showstart")),
 				'shtrziel'              => $yesNo($pars->get("showfinish")),
 				'legende'               => $yesNo($pars->get("phpLegende")),
 				'fullscreenbutton'      => $yesNo($pars->get("phpFullscreenbutton")),
-				'recenter'              => $yesNo($pars->get("recenter", 1)),
+				'recenter'              => $yesNo($pars->get("recenter", 0)),
 				'files'                 => implode(",", $algpx),
 				'style'                 => $style,
 			];
@@ -869,6 +1028,11 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$base['defaulticon'] = $iconName;
 			}
 
+			// Lissage des courbes des graphiques (0 à 10)
+			foreach (['smoothele', 'smoothslope', 'smoothspeed'] as $smooth) {
+				$base[$smooth] = (string) max(0, min(10, (int) $pars->get($smooth, 0)));
+			}
+
 			// Épaisseur de la trace
 			if ($pars->get("trackwidth") > 0) {
 				$base['twidth'] = (string) (float) $pars->get("trackwidth");
@@ -890,7 +1054,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			if (!empty($custom)) {
 				$palette = array_merge($custom, \array_slice($palette, \count($custom)));
-			} elseif ($pars->get("difcolors", 1) == 1) {
+			} elseif ($pars->get("difcolors", 0) == 1) {
 				// Sinon chaque fichier GPX de la page reçoit une couleur différente : on décale la liste
 				// selon le nombre de fichiers déjà affichés. Les graphiques reprennent la couleur de leur trace.
 				$shift   = self::$colorOffset % \count($palette);
@@ -915,7 +1079,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			// Attributs data-* ajoutés à la division de la carte : le moteur les lit pour cette carte seulement
 			// Noms des attributs data-* en anglais (les variables de la balise gardent leurs noms d'origine)
-			$dataNames = ['gpxpfad' => 'gpxpath', 'bildpfad' => 'imgpath', 'gpxrouten' => 'gpxroutes', 'gpxwegpunkte' => 'gpxwaypoints', 'groesseminibild' => 'thumbsize', 'legende_info' => 'legend_info', 'legende_trk' => 'legend_trk', 'legende_rte' => 'legend_rte', 'legende_wpt' => 'legend_wpt', 'legende' => 'legend', 'shtrziel' => 'shtrfinish', 'showmaptypecontroll' => 'layercontrol', 'scrollwheelzoom' => 'scrollzoom', 'currentlocationbutton' => 'locatebutton'];
+			$dataNames = ['gpxpfad' => 'gpxpath', 'bildpfad' => 'imgpath', 'gpxrouten' => 'gpxroutes', 'gpxwegpunkte' => 'gpxwaypoints', 'groesseminibild' => 'thumbsize', 'legende_info' => 'legend_info', 'legende_bas' => 'legend_bas', 'legende_trk' => 'legend_trk', 'legende_rte' => 'legend_rte', 'legende_wpt' => 'legend_wpt', 'legende' => 'legend', 'shtrziel' => 'shtrfinish', 'showmaptypecontroll' => 'layercontrol', 'scrollwheelzoom' => 'scrollzoom', 'currentlocationbutton' => 'locatebutton'];
 			$attrs = "";
 			foreach ($data as $dataName => $dataValue) {
 				$dataName = $dataNames[strtolower((string) $dataName)] ?? $dataName;
@@ -948,7 +1112,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$texts['follow']   = $tr("GPXTM_CP_FOLLOW");
 				$texts['auto']     = $tr("GPXTM_CP_AUTO");
 				$config = "<script>window.GPXTM_CONFIG=" . json_encode([
-					'consent' => $pars->get("phpBestaetigung", 1) == 1,
+					'consent' => $pars->get("phpBestaetigung", 0) == 1,
 					'iconUrl' => $plgUrl . '/icons/',
 					'lang'    => $doclang,
 					't'       => $texts,

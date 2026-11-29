@@ -77,19 +77,19 @@ class InfoField extends FormField
 
 		switch ((string) $this->element['part']) {
 			case 'waypoints_doc':
-				return '<div class="gpxtm-info">' . self::doc('GPXTM_WP', 3) . '</div>';
+				return '<div class="gpxtm-info alert alert-info w-100">' . self::doc('GPXTM_WP', 3) . '</div>';
 
 			case 'waypoints_icons':
 				return '<div class="gpxtm-info">' . self::icons() . '</div>';
 
 			case 'tmpl_cote_doc':
-				return '<div class="gpxtm-info">' . self::doc('GPXTM_TC', 8) . '</div>';
+				return '<div class="gpxtm-info alert alert-info w-100">' . self::doc('GPXTM_TC', 9) . '</div>';
 
 			case 'tmpl_dossier_doc':
-				return '<div class="gpxtm-info">' . self::doc('GPXTM_TD', 7) . '</div>';
+				return '<div class="gpxtm-info alert alert-info w-100">' . self::doc('GPXTM_TD', 8) . '</div>';
 
 			case 'photos_doc':
-				return '<div class="gpxtm-info">' . self::doc('GPXTM_PH', 3) . '</div>';
+				return '<div class="gpxtm-info alert alert-info w-100">' . self::doc('GPXTM_PH', 3) . '</div>';
 		}
 
 		return '';

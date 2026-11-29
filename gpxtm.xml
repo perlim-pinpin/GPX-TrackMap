@@ -7,7 +7,7 @@
 	<license>GNU/GPL v2 ou ultérieure</license>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
 	<authorUrl>https://www.perlimpinpin.fr</authorUrl>
-	<version>2.3.0</version>
+	<version>2.8.2</version>
 	<description>PLG_CONTENT_GPXTM_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/GPX-TrackMap/changelog.xml</changelogurl>
 	<!-- Espace de noms : doit correspondre à celui de la classe et du provider -->
@@ -43,6 +43,38 @@
 	</updateservers>
 	<config>
 		<fields name="params">
+			<!-- Onglet « Trace GPX » : trace et couleurs, fichier GPX, affichage de la trace -->
+			<fieldset name="track" label="GPXTM_PLG_TRACK" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
+				<field name="sep_files" type="spacer" label="GPXTM_SEP_FILES" class="fw-bold fs-5" />
+				<field name="gpxfolder_note" type="note" description="GPXTM_PLG_GPXFOLDER_NOTE" class="alert alert-info" />
+				<field name="gpxpath" type="text" default="gpx" label="GPXTM_PLG_GP" description="GPXTM_PLG_GP_DESC" />
+				<field name="gpxupload" type="GpxUpload" hiddenLabel="true" filter="unset" />
+				<field name="hr_trackstyle" type="spacer" hr="true" />
+				<field name="sep_trackstyle" type="spacer" label="GPXTM_SEP_TRACKSTYLE" class="fw-bold fs-5" />
+				<field name="trackwidth" type="number" default="0" min="0" max="20" step="1" label="GPXTM_PLG_TRACKWIDTH" description="GPXTM_PLG_TRACKWIDTH_DESC" />
+				<field name="profilecolor" type="color" default="#ff0000" label="GPXTM_PLG_PROFILECOLOR" description="GPXTM_PLG_PROFILECOLOR_DESC" />
+				<field name="satprofile" type="number" default="0.3" min="0" max="1" step="0.1" label="GPXTM_PLG_PROFIEL_VERZADIGING" description="GPXTM_PLG_PROFIEL_VERZADIGING_DESC" />
+				<field name="difcolors" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_DIFCOLORS" description="GPXTM_PLG_DIFCOLORS_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_download" type="spacer" hr="true" />
+				<field name="sep_download" type="spacer" label="GPXTM_SEP_DOWNLOAD" class="fw-bold fs-5" />
+				<field name="downloadgpx" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_DOW" description="GPXTM_PLG_DOW_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="downloadtext" type="text" default="" label="GPXTM_PLG_DOWNTEXT" description="GPXTM_PLG_DOWNTEXT_DESC" showon="downloadgpx:1" />
+				<field name="downloadcolor" type="color" default="#1a73e8" label="GPXTM_PLG_DOWNCOLOR" description="GPXTM_PLG_DOWNCOLOR_DESC" showon="downloadgpx:1" />
+				<field name="disclaimer" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_MET_DISCLAIMER">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_track_vars" type="spacer" hr="true" />
+				<field name="varhints" type="VarHints" hiddenLabel="true" filter="unset" />
+				<field name="track_doc" type="Variables" part="track" hiddenLabel="true" filter="unset" />
+			</fieldset>
+
 			<!-- Onglet « Variables » : liste des variables utilisables dans une balise -->
 			<fieldset name="variables" label="GPXTM_PLG_VARIABLES" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
 				<field name="javascriptvars" type="text" size="80" default="" filter="raw" label="GPXTM_PLG_JS_VARS" description="GPXTM_PLG_JS_VARS_DESC" />
@@ -50,11 +82,39 @@
 				<field name="variables_doc" type="Variables" hiddenLabel="true" filter="unset" />
 			</fieldset>
 
-			<!-- Dimensions et aspect de la carte -->
 			<fieldset name="layout" label="GPXTM_PLG_LAYOUT" description="GPXTM_PLG_LAYOUT_DESC">
 				<field name="sep_mapsize" type="spacer" label="GPXTM_SEP_MAPSIZE" class="fw-bold fs-5" />
 				<field name="map_width" type="text" default="100%" label="GPXTM_PLG_MW" />
 				<field name="map_height" type="text" default="400px" label="GPXTM_PLG_MH" />
+				<field name="hr_mapitems" type="spacer" hr="true" />
+				<field name="sep_mapitems" type="spacer" label="GPXTM_SEP_MAPITEMS" class="fw-bold fs-5" />
+				<field name="phpFullscreenbutton" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_FULLSCREEN" description="GPXTM_PLG_FULLSCREEN_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="usenavigator" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_NAV" description="GPXTM_PLG_NAV_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="showstart" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_START" description="GPXTM_PLG_START_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="showfinish" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_FINISH" description="GPXTM_PLG_FINISH_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="recenter" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_RECENTER">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_map_vars" type="spacer" hr="true" />
+				<field name="map_doc" type="Variables" part="map" hiddenLabel="true" filter="unset" />
+			</fieldset>
+
+			<!-- Dimensions et aspect de la carte -->
+			<!-- Onglet « Graphiques » : variables des graphiques -->
+			<fieldset name="charts" label="GPXTM_PLG_CHARTS" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
 				<field name="hr_graphsize" type="spacer" hr="true" />
 				<field name="sep_graphsize" type="spacer" label="GPXTM_SEP_GRAPHSIZE" class="fw-bold fs-5" />
 				<field name="hpmap_width" type="text" default="100%" label="GPXTM_PLG_MWL" />
@@ -65,223 +125,9 @@
 				<field name="vpmap_height" type="text" default="150px" label="GPXTM_PLG_VPH" />
 				<field name="cpmap_width" type="text" default="100%" label="GPXTM_PLG_CPW" />
 				<field name="cpmap_height" type="text" default="250px" label="GPXTM_PLG_CPH" />
-				<field name="hr_trackstyle" type="spacer" hr="true" />
-				<field name="sep_trackstyle" type="spacer" label="GPXTM_SEP_TRACKSTYLE" class="fw-bold fs-5" />
-				<field name="trackwidth" type="number" default="0" min="0" max="20" step="1" label="GPXTM_PLG_TRACKWIDTH" description="GPXTM_PLG_TRACKWIDTH_DESC" />
-				<field name="profilecolor" type="color" default="#ff0000" label="GPXTM_PLG_PROFILECOLOR" description="GPXTM_PLG_PROFILECOLOR_DESC" />
-				<field name="satprofile" type="number" default="0.3" min="0" max="1" step="0.1" label="GPXTM_PLG_PROFIEL_VERZADIGING" description="GPXTM_PLG_PROFIEL_VERZADIGING_DESC" />
-				<field name="hr_mapitems" type="spacer" hr="true" />
-				<field name="sep_mapitems" type="spacer" label="GPXTM_SEP_MAPITEMS" class="fw-bold fs-5" />
-				<field name="phpLegende" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_LEGEND" description="GPXTM_PLG_LEGEND_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="phpFullscreenbutton" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_FULLSCREEN" description="GPXTM_PLG_FULLSCREEN_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="usenavigator" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_NAV" description="GPXTM_PLG_NAV_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="showstart" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_START" description="GPXTM_PLG_START_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="showfinish" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_FINISH" description="GPXTM_PLG_FINISH_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="recenter" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_RECENTER">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="hr_trackinfo" type="spacer" hr="true" />
-				<field name="sep_trackinfo" type="spacer" label="GPXTM_SEP_TRACKINFO" class="fw-bold fs-5" />
-				<field name="trackover" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_TRACKOVER">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="legende_info" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_LEGENDE_INFO">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrcmt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRCMT">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrdesc" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRDESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrtges" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRTGES">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrtgeswob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRTGESWOB">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrvmitt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITT">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrvmittwob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITTWOB">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrvmittpace" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITTPACE">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrvmittpacewob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITTPACEWOB">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="hr_trackbar" type="spacer" hr="true" />
-				<field name="sep_trackbar" type="spacer" label="GPXTM_SEP_TRACKBAR" class="fw-bold fs-5" />
-				<field name="showtrackinfo" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_TRACKINFO" description="GPXTM_PLG_TRACKINFO_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_name" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_NAME">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_cmt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_CMT">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_desc" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_dist" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_DIST">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_gain" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_GAIN">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_alt" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_ALT">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_slope" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_SLOPE">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_date" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_DATE">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_time" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_TIME">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_moving" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_MOVING">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_speed" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_SPEED">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_speedmov" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_SPEEDMOV">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_pace" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_PACE">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_pacemov" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_PACEMOV">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_hr" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_HR">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_cad" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_CAD">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="bar_temp" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_BAR_TEMP">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="hr_trackbubble" type="spacer" hr="true" />
-				<field name="sep_trackbubble" type="spacer" label="GPXTM_SEP_TRACKBUBBLE" class="fw-bold fs-5" />
-				<field name="trackclick" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_TRACKCLICK">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="showclickalt" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_CLICKALT" description="GPXTM_PLG_CLICKALT_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrname" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRNAME">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrx" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRX">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrt" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRT">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrtwob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRTWOB">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrrr" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRRR">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrs" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRS">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrv" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRV">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrpace" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRPACE">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrhr" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRHR">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrcad" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRCAD">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtratemp" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHTRATEMP">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="shtrlatlon" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRLATLON">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-			</fieldset>
-
-			<!-- Paramètres 1 (traités côté PHP) -->
-			<fieldset name="phpcontrols" label="GPXTM_PLG_PHPCONTROLS" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
-				<field name="sep_files" type="spacer" label="GPXTM_SEP_FILES" class="fw-bold fs-5" />
-				<field name="gpxpath" type="text" default="gpx" label="GPXTM_PLG_GP" description="GPXTM_PLG_GP_DESC" />
-				<field name="tmpl" type="Template" default="tmpl-complet.html" label="GPXTM_PLG_TMPL" description="GPXTM_PLG_TMPL_DESC" />
-				<field name="tmpl_cote_doc" type="Info" part="tmpl_cote_doc" hiddenLabel="true" filter="unset" />
-				<field name="tmpl_dossier_doc" type="Info" part="tmpl_dossier_doc" hiddenLabel="true" filter="unset" />
 				<field name="hr_graphs" type="spacer" hr="true" />
 				<field name="sep_graphs" type="spacer" label="GPXTM_SEP_GRAPHS" class="fw-bold fs-5" />
-				<field name="showelevation" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_ELE" description="GPXTM_PLG_ELE_DESC">
+				<field name="showelevation" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_ELE" description="GPXTM_PLG_ELE_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
@@ -326,25 +172,209 @@
 					<option value="dashdot">GPXTM_LINE_DASHDOT</option>
 					<option value="longdash">GPXTM_LINE_LONGDASH</option>
 				</field>
-				<field name="hr_colors" type="spacer" hr="true" />
-				<field name="sep_colors" type="spacer" label="GPXTM_SEP_COLORS" class="fw-bold fs-5" />
-				<field name="difcolors" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_DIFCOLORS" description="GPXTM_PLG_DIFCOLORS_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="hr_download" type="spacer" hr="true" />
-				<field name="sep_download" type="spacer" label="GPXTM_SEP_DOWNLOAD" class="fw-bold fs-5" />
-				<field name="downloadgpx" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_DOW" description="GPXTM_PLG_DOW_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="downloadtext" type="text" default="" label="GPXTM_PLG_DOWNTEXT" description="GPXTM_PLG_DOWNTEXT_DESC" showon="downloadgpx:1" />
-				<field name="downloadcolor" type="color" default="#1a73e8" label="GPXTM_PLG_DOWNCOLOR" description="GPXTM_PLG_DOWNCOLOR_DESC" showon="downloadgpx:1" />
-				<field name="disclaimer" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_MET_DISCLAIMER">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
+				<field name="hr_smooth" type="spacer" hr="true" />
+				<field name="sep_smooth" type="spacer" label="GPXTM_SEP_SMOOTH" class="fw-bold fs-5" />
+				<field name="smoothele" type="number" default="0" min="0" max="10" step="1" filter="integer" label="GPXTM_PLG_SMOOTHELE" description="GPXTM_PLG_SMOOTH_DESC" />
+				<field name="smoothslope" type="number" default="0" min="0" max="10" step="1" filter="integer" label="GPXTM_PLG_SMOOTHSLOPE" description="GPXTM_PLG_SMOOTH_DESC" />
+				<field name="smoothspeed" type="number" default="0" min="0" max="10" step="1" filter="integer" label="GPXTM_PLG_SMOOTHSPEED" description="GPXTM_PLG_SMOOTH_DESC" />
+				<field name="hr_charts_vars" type="spacer" hr="true" />
+				<field name="charts_doc" type="Variables" part="charts" hiddenLabel="true" filter="unset" />
 			</fieldset>
+
+			<!-- Onglet « Routes » -->
+			<fieldset name="routes" label="GPXTM_PLG_ROUTES" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
+				<field name="routes_doc" type="Variables" part="routes" hiddenLabel="true" filter="unset" />
+			</fieldset>
+
+			<!-- Onglet « Légendes » : légende au-dessus de la carte, légende au-dessous de la carte et informations de la bulle -->
+			<fieldset name="legends" label="GPXTM_PLG_LEGENDS" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
+				<field name="sep_trackbar" type="spacer" label="GPXTM_SEP_TRACKBAR" class="fw-bold fs-5" />
+				<field name="desc_trackbar" type="note" description="GPXTM_SEPD_TRACKBAR" class="alert alert-info" />
+				<field name="showtrackinfo" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_TRACKINFO" description="GPXTM_PLG_TRACKINFO_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_name" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_NAME">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_cmt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_CMT">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_desc" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_dist" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_DIST">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_gain" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_GAIN">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_alt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_ALT">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_slope" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_SLOPE">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_date" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_DATE">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_time" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_TIME">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_moving" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_MOVING">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_speed" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_SPEED">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_speedmov" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_SPEEDMOV">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_pace" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_PACE">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_pacemov" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_PACEMOV">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_hr" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_HR">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_cad" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_CAD">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="bar_temp" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_BAR_TEMP">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_legendbelow" type="spacer" hr="true" />
+				<field name="sep_legendbelow" type="spacer" label="GPXTM_SEP_LEGENDBELOW" class="fw-bold fs-5" />
+				<field name="desc_legendbelow" type="note" description="GPXTM_SEPD_LEGENDBELOW" class="alert alert-info" />
+				<field name="phpLegende" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_LEGEND" description="GPXTM_PLG_LEGEND_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="legende_bas" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_LEGENDE_BAS" description="GPXTM_OPT_LEGENDE_BAS_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="legende_info" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_LEGENDE_INFO">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_trackbubble" type="spacer" hr="true" />
+				<field name="sep_trackbubble" type="spacer" label="GPXTM_SEP_TRACKBUBBLE" class="fw-bold fs-5" />
+				<field name="desc_trackbubble" type="note" description="GPXTM_SEPD_TRACKBUBBLE" class="alert alert-info" />
+				<field name="trackover" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_TRACKOVER">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrcmt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRCMT">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrdesc" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRDESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrtges" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRTGES">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrtgeswob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRTGESWOB">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrvmitt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITT">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrvmittwob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITTWOB">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrvmittpace" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITTPACE">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrvmittpacewob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRVMITTPACEWOB">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="trackclick" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_TRACKCLICK">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="showclickalt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_CLICKALT" description="GPXTM_PLG_CLICKALT_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrname" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRNAME">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrx" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRX">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRT">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrtwob" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRTWOB">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrrr" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRRR">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrs" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRS">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrv" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRV">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrpace" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRPACE">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrhr" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRHR">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrcad" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRCAD">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtratemp" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRATEMP">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="shtrlatlon" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHTRLATLON">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_legends_vars" type="spacer" hr="true" />
+				<field name="legends_doc" type="Variables" part="legends" hiddenLabel="true" filter="unset" />
+</fieldset>
 
 			<fieldset name="waypoints" label="GPXTM_PLG_WAYPOINTS" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
 				<field name="waypoints_doc" type="Info" part="waypoints_doc" hiddenLabel="true" filter="unset" />
@@ -353,11 +383,11 @@
 				<field name="defaulticon" type="Icon" default="" label="GPXTM_PLG_DEFAULTICON" description="GPXTM_PLG_DEFAULTICON_DESC" />
 				<field name="hr_wpoptions" type="spacer" hr="true" />
 				<field name="sep_wpoptions" type="spacer" label="GPXTM_SEP_WPOPTIONS" class="fw-bold fs-5" />
-				<field name="shwpname" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHWPNAME">
+				<field name="shwpname" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHWPNAME">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
-				<field name="shwpcmt" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_OPT_SHWPCMT">
+				<field name="shwpcmt" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_OPT_SHWPCMT">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
@@ -379,6 +409,7 @@
 				</field>
 				<field name="hr_wpicons" type="spacer" hr="true" />
 				<field name="sep_wpicons" type="spacer" label="GPXTM_SEP_WPICONS" class="fw-bold fs-5" />
+				<field name="waypoints_vars" type="Variables" part="waypoints" hiddenLabel="true" filter="unset" />
 				<field name="waypoints_icons" type="Info" part="waypoints_icons" hiddenLabel="true" filter="unset" />
 			</fieldset>
 
@@ -387,19 +418,30 @@
 				<field name="hr_photosopt" type="spacer" hr="true" />
 				<field name="sep_photosopt" type="spacer" label="GPXTM_SEP_PHOTOSOPT" class="fw-bold fs-5" />
 				<field name="gpximagepath" type="text" default="gpx" label="GPXTM_PLG_GPI" description="GPXTM_PLG_GPI_DESC" />
-				<field name="showimages" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_SHI" description="GPXTM_PLG_SHI_DESC">
+				<field name="showimages" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_SHI" description="GPXTM_PLG_SHI_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
-				<field name="geoimg" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_GEOIMG" description="GPXTM_PLG_GEOIMG_DESC">
+				<field name="geoimg" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_GEOIMG" description="GPXTM_PLG_GEOIMG_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
+				<field name="photos_vars" type="Variables" part="photos" hiddenLabel="true" filter="unset" />
+			</fieldset>
+
+			<!-- Onglet « Templates » : modèles d'affichage, informations au-dessus de la carte, variables et exemples -->
+			<fieldset name="templates" label="GPXTM_PLG_TEMPLATES" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
+				<field name="sep_templates" type="spacer" label="GPXTM_SEP_TEMPLATES" class="fw-bold fs-5" />
+				<field name="tmpl" type="Template" default="tmpl-complet.html" label="GPXTM_PLG_TMPL" description="GPXTM_PLG_TMPL_DESC" />
+				<field name="tmpl_cote_doc" type="Info" part="tmpl_cote_doc" hiddenLabel="true" filter="unset" />
+				<field name="tmpl_dossier_doc" type="Info" part="tmpl_dossier_doc" hiddenLabel="true" filter="unset" />
+				<field name="hr_templates_vars" type="spacer" hr="true" />
+				<field name="templates_doc" type="Variables" part="templates" hiddenLabel="true" filter="unset" />
 			</fieldset>
 
 			<!-- Serveurs de cartes -->
 			<fieldset name="mapcontrols" label="GPXTM_PLG_MAPCONTROLS">
-				<field name="phpBestaetigung" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_TOESTEMMING" description="GPXTM_PLG_TOESTEMMING_DESC">
+				<field name="phpBestaetigung" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_TOESTEMMING" description="GPXTM_PLG_TOESTEMMING_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
@@ -420,10 +462,9 @@
 					<option value="4">4 - TopPlusOpen</option>
 					<option value="5">5 - IGN Satellite</option>
 					<option value="6">6 - IGN Plan</option>
-					<option value="7">7 - IGN Topo</option>
-					<option value="8">GPXTM_MAP_NOMAP_8</option>
+					<option value="7">GPXTM_MAP_NOMAP_7</option>
 				</field>
-				<field name="maps" type="checkboxes" default="0,1,2,3,4,5,6,7,8,9,10,11" label="GPXTM_PLG_MAPS" description="GPXTM_PLG_MAPS_DESC">
+				<field name="maps" type="checkboxes" default="0,1,2,3,4,5,6,7,8,9,10" label="GPXTM_PLG_MAPS" description="GPXTM_PLG_MAPS_DESC">
 					<option value="0">0 - Satellit</option>
 					<option value="1">1 - OSM</option>
 					<option value="2">2 - OSMDE</option>
@@ -431,11 +472,10 @@
 					<option value="4">4 - TopPlusOpen</option>
 					<option value="5">5 - IGN Satellite</option>
 					<option value="6">6 - IGN Plan</option>
-					<option value="7">7 - IGN Topo</option>
-					<option value="8">GPXTM_MAP_NOMAP_8</option>
-					<option value="9">9 - Open Sea</option>
-					<option value="10">10 - Hiking</option>
-					<option value="11">11 - Cycling</option>
+					<option value="7">GPXTM_MAP_NOMAP_7</option>
+					<option value="8">8 - Open Sea</option>
+					<option value="9">9 - Hiking</option>
+					<option value="10">10 - Cycling</option>
 				</field>
 			</fieldset>
 		</fields>

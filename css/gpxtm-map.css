@@ -8,7 +8,8 @@
 .gpxtm-icon.gpxtm-photo { display: flex; align-items: center; justify-content: center; width: 22px !important; height: 22px !important; background: #1a73e8; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,.6); }
 .gpxtm-pin { background: none; border: 0; }
 .gpxtm-pop td { padding: 0 .6em 0 0; vertical-align: top; }
-.gpxtm-legend { background: rgba(255,255,255,.92); padding: 4px 8px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.4); font: 12px/1.5 sans-serif; color: #222; width: max-content; max-width: 60%; max-height: 40%; overflow: auto; }
+.gpxtm-legend { background: rgba(255,255,255,.92); padding: 4px 8px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.4); font: 12px/1.5 sans-serif; color: #222; width: max-content; max-width: 60vw; max-height: 40vh; overflow: auto; }
+.gpxtm-legend-below { width: auto; max-width: 100%; max-height: none; margin: 4px auto 0; box-shadow: none; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; display: flex; flex-wrap: wrap; gap: .2em 1.4em; }
 .gpxtm-legend label { display: flex; align-items: center; gap: .4em; cursor: pointer; }
 .gpxtm-sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; flex: none; }
 .gpxtm-colbar { background: rgba(255,255,255,.92); padding: 4px 6px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.4); font: 11px/1.3 sans-serif; color: #222; text-align: center; }
@@ -31,3 +32,12 @@
 .gpxtm-pickbar a { display: block; padding: 5px 10px; color: inherit; text-decoration: none; font: 13px/1.3 sans-serif; max-width: 260px; }
 .gpxtm-pickbar a:hover { background: #f3f3f3; }
 .gpxtm-sel { filter: drop-shadow(0 0 4px #1a73e8) drop-shadow(0 0 2px #1a73e8); z-index: 1000 !important; }
+
+/* Barre verticale qui suit la souris sur les graphiques */
+.gpxtm-chartcursor { display: none; position: absolute; width: 2px; margin-left: -1px; pointer-events: none; z-index: 2; border-radius: 1px; }
+
+/* Informations de chaque trace au-dessus de la carte (div <mapid>trackinfo) */
+.gpxtm-trackinfo { display: flex; flex-direction: column; gap: .3em; margin: 0 auto .5em; max-width: 100%; font-size: .8em; }
+.gpxtm-trackinfo[hidden] { display: none; }
+.gpxtm-trk { display: flex; flex-wrap: wrap; align-items: center; border-left: 4px solid #888; padding: .15em .6em; }
+.gpxtm-titem { padding-right: 1.2em; white-space: nowrap; }
