@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.8.2
+ * @version      2.9.3
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -22,7 +22,11 @@ use Joomla\CMS\Session\Session;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\SubscriberInterface;
+use Joomla\Filesystem\File;
+use Joomla\Filesystem\Folder;
+use Joomla\Filesystem\Path;
 use Joomla\Registry\Registry;
+use Perlimpinpin\Plugin\Content\Gpxtm\Helper\Converter;
 use Perlimpinpin\Plugin\Content\Gpxtm\Helper\Variables;
 
 final class Gpxtm extends CMSPlugin implements SubscriberInterface
@@ -79,7 +83,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.8.2';
+	private const VERSION = '2.9.3';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -116,14 +120,14 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return trim((string) preg_replace('#/+#', '/', $folder), '/');
 	}
 
-	// Nom de fichier nettoyé (sans chemin), extension .gpx obligatoire ; chaîne vide si refusé
+	// Nom de fichier nettoyé (sans chemin) ; extensions acceptées : gpx, kml, kmz, geojson, json, gpkg ; le nom renvoyé se termine toujours par .gpx (chaîne vide si refusé)
 	private static function uploadName(string $name): string
 	{
 		$name = basename(str_replace('\\', '/', $name));
 		$name = (string) preg_replace('/[^\p{L}\p{N}_.\- ()]/u', '_', $name);
 		$name = trim(str_replace('..', '_', $name), '. ');
 
-		return preg_match('/^[^.].*\.gpx$/i', $name) ? substr($name, 0, -4) . '.gpx' : '';
+		return preg_match('/^[^.].*\.(gpx|' . implode('|', Converter::EXT) . ')$/i', $name) ? (string) preg_replace('/\.[^.]+$/', '.gpx', $name) : '';
 	}
 
 	// Vrai si le fichier est un document XML dont l'élément racine est « gpx »
@@ -142,36 +146,53 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return $xml !== false && strtolower($xml->getName()) === 'gpx';
 	}
 
-	// Dossiers déjà présents dans /images/ (chemins relatifs, 4 niveaux au plus) : choix du dossier de destination dans l'administration
-	private static function listFolders(string $base, string $rel = '', int $depth = 0, array &$out = []): array
+	// Sous-dossiers directs d'un dossier (noms seulement) : l'administration descend dossier par dossier, sans limite de profondeur
+	private static function listChildren(string $dir): array
 	{
-		if ($depth > 4 || \count($out) >= 500) {
-			return $out;
-		}
-		foreach ((array) glob($base . ($rel !== '' ? '/' . $rel : '') . '/*', GLOB_ONLYDIR) as $d) {
-			if (is_link($d)) {
-				continue;
+		$out = [];
+		foreach (is_dir($dir) ? (array) Folder::folders($dir) : [] as $name) {
+			if (!is_link($dir . '/' . $name)) {
+				$out[] = $name;
 			}
-			$sub   = ($rel !== '' ? $rel . '/' : '') . basename($d);
-			$out[] = $sub;
-			self::listFolders($base, $sub, $depth + 1, $out);
 		}
-		if ($depth === 0) {
-			natcasesort($out);
-			$out = array_values($out);
+		natcasesort($out);
+
+		return \array_slice(array_values($out), 0, 1000);
+	}
+
+	// Pour un fichier KML, KMZ, GeoJSON ou GeoPackage : convertit en « nom.ext.gpx » (si absent ou plus ancien) et renvoie ce nom ; sinon renvoie le nom inchangé
+	private static function convertedName(string $entry, string $baseDir): string
+	{
+		$entry = trim(str_replace('\\', '/', $entry));
+
+		if (!Converter::isConvertible($entry) || strpos($entry, '..') !== false || !preg_match('#^[\p{L}\p{N}._\-+() /]+$#u', $entry)) {
+			return $entry;
 		}
 
-		return $out;
+		$src = $baseDir . $entry;
+		$dst = $src . '.gpx';
+
+		if (!is_file($src)) {
+			return $entry;
+		}
+
+		if (!is_file($dst) || filemtime($dst) < filemtime($src)) {
+			try {
+				File::write($dst, Converter::toGpx($src, pathinfo($entry, PATHINFO_EXTENSION)));
+			} catch (\Throwable $e) {
+				return '';
+			}
+		}
+
+		return $entry . '.gpx';
 	}
 
 	// Liste des fichiers .gpx d'un dossier
 	private static function listGpx(string $dir): array
 	{
 		$files = [];
-		foreach ((array) glob($dir . '/*') as $f) {
-			if (is_file($f) && strtolower(pathinfo($f, PATHINFO_EXTENSION)) === 'gpx') {
-				$files[] = basename($f);
-			}
+		foreach (is_dir($dir) ? (array) Folder::files($dir, '\.[gG][pP][xX]$') : [] as $f) {
+			$files[] = $f;
 		}
 		natcasesort($files);
 
@@ -219,14 +240,14 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		$shown  = 'images' . ($folder !== '' ? '/' . $folder : '');
 
 		if ($input->post->get('action', 'list', 'cmd') === 'folders') {
-			return ['ok' => true, 'folders' => self::listFolders(JPATH_ROOT . '/images')];
+			return ['ok' => true, 'current' => $folder, 'children' => self::listChildren($dir)];
 		}
 
 		if ($input->post->get('action', 'list', 'cmd') !== 'upload') {
 			return ['ok' => true, 'dir' => $shown, 'files' => is_dir($dir) ? self::listGpx($dir) : []];
 		}
 
-		$file = $_FILES['gpxfile'] ?? null;
+		$file = $input->files->get('gpxfile', null, 'raw'); // fichier envoyé, lu via l'objet Input de Joomla
 		if (!\is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
 			return $fail('GPXTM_UP_ERR_NOFILE');
 		}
@@ -240,21 +261,48 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		if ($name === '') {
 			return $fail('GPXTM_UP_ERR_EXT');
 		}
-		if (!is_uploaded_file((string) $file['tmp_name']) || !self::isGpxFile((string) $file['tmp_name'])) {
+		$ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+		if (!is_uploaded_file((string) $file['tmp_name'])) {
 			return $fail('GPXTM_UP_ERR_INVALID');
 		}
-		if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-			return $fail('GPXTM_UP_ERR_WRITE');
+		if ($ext === 'gpx' && !self::isGpxFile((string) $file['tmp_name'])) {
+			return $fail('GPXTM_UP_ERR_INVALID');
+		}
+
+		// Autre format (KML, KMZ, GeoJSON, GeoPackage) : conversion en GPX avant l'enregistrement
+		$gpx = null;
+		if ($ext !== 'gpx') {
+			try {
+				$gpx = Converter::toGpx((string) $file['tmp_name'], $ext);
+			} catch (\RuntimeException $e) {
+				return $fail(strpos($e->getMessage(), 'GPXTM_') === 0 ? $e->getMessage() : 'GPXTM_UP_ERR_INVALID');
+			}
+		}
+
+		$dir = Path::clean($dir);
+		if (!is_dir($dir)) {
+			try {
+				Folder::create($dir);
+			} catch (\Throwable $e) {
+				return $fail('GPXTM_UP_ERR_WRITE');
+			}
 		}
 		if (is_file($dir . '/' . $name) && !$input->post->get('overwrite', 0, 'int')) {
 			return $fail('GPXTM_UP_EXISTS', 'exists', $name);
 		}
-		if (!@move_uploaded_file((string) $file['tmp_name'], $dir . '/' . $name)) {
+		try {
+			$saved = $gpx === null
+				? File::upload((string) $file['tmp_name'], $dir . '/' . $name)
+				: File::write($dir . '/' . $name, $gpx);
+			if (!$saved) {
+				return $fail('GPXTM_UP_ERR_WRITE');
+			}
+			Path::setPermissions($dir . '/' . $name, '0644');
+		} catch (\Throwable $e) {
 			return $fail('GPXTM_UP_ERR_WRITE');
 		}
-		@chmod($dir . '/' . $name, 0644);
 
-		return ['ok' => true, 'dir' => $shown, 'name' => $name, 'files' => self::listGpx($dir), 'message' => Text::sprintf('GPXTM_UP_OK', $name, $shown)];
+		return ['ok' => true, 'dir' => $shown, 'name' => $name, 'files' => self::listGpx($dir), 'message' => Text::sprintf($gpx === null ? 'GPXTM_UP_OK' : 'GPXTM_UP_OK_CONV', $name, $shown)];
 	}
 
 	// Événement Joomla déclenché lors de la préparation du contenu
@@ -376,8 +424,8 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		$dir     = rtrim($baseDir . $subPath, '/') . '/';
 		$found   = [];
 
-		foreach ((array) glob($dir . '*.[gG][pP][xX]') as $file) {
-			$found[] = ($subPath !== '' ? $subPath . '/' : '') . basename($file);
+		foreach (is_dir($dir) ? (array) Folder::files($dir, '\.[gG][pP][xX]$') : [] as $file) {
+			$found[] = ($subPath !== '' ? $subPath . '/' : '') . $file;
 		}
 
 		natcasesort($found);
@@ -814,6 +862,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			}
 			$algpx = $expanded;
 
+			// Fichiers KML, KMZ, GeoJSON ou GeoPackage déjà présents : conversion en .gpx (copie gardée à côté de l'original)
+			$algpx = array_map(fn ($f) => self::convertedName($f, $gpxDir), $algpx);
+
 			// Sécurité : chemins relatifs au dossier des GPX (sous-dossiers permis, jamais de « .. »), uniquement des .gpx
 			$algpx = array_values(array_filter(array_map([self::class, 'cleanGpxPath'], $algpx), static fn ($f) => $f !== ''));
 
@@ -1054,7 +1105,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			if (!empty($custom)) {
 				$palette = array_merge($custom, \array_slice($palette, \count($custom)));
-			} elseif ($pars->get("difcolors", 0) == 1) {
+			} elseif ($pars->get("difcolors", 0) == 1 && !isset($explicit['profilecolor'])) {
 				// Sinon chaque fichier GPX de la page reçoit une couleur différente : on décale la liste
 				// selon le nombre de fichiers déjà affichés. Les graphiques reprennent la couleur de leur trace.
 				$shift   = self::$colorOffset % \count($palette);

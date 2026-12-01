@@ -16,6 +16,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Field\ListField;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\Filesystem\Folder;
 use Perlimpinpin\Plugin\Content\Gpxtm\Extension\Gpxtm;
 
 /**
@@ -39,8 +40,8 @@ class TemplateField extends ListField
 				continue;
 			}
 
-			foreach ((array) glob($dir . '/*.html') as $file) {
-				$files[basename($file)] = $custom || ($files[basename($file)] ?? false);
+			foreach ((array) Folder::files($dir, '\.html$') as $file) {
+				$files[$file] = $custom || ($files[$file] ?? false);
 			}
 		}
 

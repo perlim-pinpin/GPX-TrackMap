@@ -151,3 +151,10 @@ See `LICENSE.txt` and `icons/LICENSE.txt` for details.
 
 - Bugs and questions: [Issues](../../issues)
 - Website: <https://www.perlimpinpin.fr>
+
+**Autres formats de trace.** En plus du GPX, l'envoi (onglet Trace GPX) accepte KML, KMZ, GeoJSON et GeoPackage : le fichier est converti en `.gpx`. Un fichier de ces formats déjà présent dans le dossier peut aussi s'écrire dans une balise (`{gpxtrackmap}trace.kml{/gpxtrackmap}`) ; une copie `trace.kml.gpx` est alors créée à côté.
+
+---
+
+
+**Other track formats.** Besides GPX, the upload (Trace GPX tab) accepts KML, KMZ, GeoJSON and GeoPackage: the file is converted to `.gpx`. A file of these formats already in the folder can also be written in a tag (`{gpxtrackmap}trace.kml{/gpxtrackmap}`); a copy `trace.kml.gpx` is then created next to it.

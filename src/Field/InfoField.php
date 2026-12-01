@@ -14,6 +14,7 @@ namespace Perlimpinpin\Plugin\Content\Gpxtm\Field;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\FormField;
 use Joomla\CMS\Language\Text;
+use Joomla\Filesystem\Folder;
 use Joomla\CMS\Uri\Uri;
 
 /**
@@ -58,8 +59,11 @@ class InfoField extends FormField
 		$html[] = '<p>' . Text::_('GPXTM_WP_ICONS_INTRO') . '</p>';
 		$html[] = '<div style="display:flex;flex-wrap:wrap;gap:.4em 0">';
 
-		foreach ((array) glob(JPATH_PLUGINS . '/content/gpxtm/icons/*.png') as $file) {
-			$name   = basename($file, '.png');
+		$icons  = (array) Folder::files(JPATH_PLUGINS . '/content/gpxtm/icons', '\.png$');
+		natcasesort($icons);
+
+		foreach ($icons as $file) {
+			$name   = substr($file, 0, -4);
 			$html[] = '<div style="width:16em;display:flex;align-items:center;gap:.5em;padding:.15em .4em">'
 				. '<img src="' . self::e($base . $name . '.png') . '" alt="" width="24" height="24" loading="lazy" style="object-fit:contain">'
 				. '<code>' . self::e($name) . '</code></div>';

@@ -16,6 +16,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Field\ListField;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\Filesystem\Folder;
 
 /**
  * Liste des icônes de waypoints : tous les fichiers PNG du dossier icons du plugin (SJJB Map Icons, domaine public).
@@ -31,8 +32,11 @@ class IconField extends ListField
 		$options   = parent::getOptions();
 		$options[] = HTMLHelper::_('select.option', '', Text::_('GPXTM_ICON_DEFAULT'));
 
-		foreach ((array) glob(JPATH_PLUGINS . '/content/gpxtm/icons/*.png') as $file) {
-			$name      = basename($file, '.png');
+		$icons = (array) Folder::files(JPATH_PLUGINS . '/content/gpxtm/icons', '\.png$');
+		natcasesort($icons);
+
+		foreach ($icons as $file) {
+			$name      = substr($file, 0, -4);
 			$options[] = HTMLHelper::_('select.option', $name, $name);
 		}
 
