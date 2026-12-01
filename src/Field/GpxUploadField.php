@@ -90,7 +90,6 @@ JS . '});';
 			. '</div>'
 			. '<div class="gpxtm-up-msg" role="status"></div>'
 			. '<div class="small mt-2">' . Text::_('GPXTM_UP_HELP') . '</div>'
-			. '<div class="alert alert-info small mt-2 mb-0">' . Text::_('GPXTM_UP_EXAMPLE') . '</div>'
 			. '</div>';
 	}
 }

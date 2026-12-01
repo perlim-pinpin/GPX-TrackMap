@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.9.3
+ * @version      2.9.6
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -83,7 +83,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.9.3';
+	private const VERSION = '2.9.6';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -147,7 +147,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	}
 
 	// Sous-dossiers directs d'un dossier (noms seulement) : l'administration descend dossier par dossier, sans limite de profondeur
-	private static function listChildren(string $dir): array
+	private static function listChildren(string $dir, int $limit = 1000): array
 	{
 		$out = [];
 		foreach (is_dir($dir) ? (array) Folder::folders($dir) : [] as $name) {
@@ -157,7 +157,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		}
 		natcasesort($out);
 
-		return \array_slice(array_values($out), 0, 1000);
+		return \array_slice(array_values($out), 0, $limit);
 	}
 
 	// Pour un fichier KML, KMZ, GeoJSON ou GeoPackage : convertit en « nom.ext.gpx » (si absent ou plus ancien) et renvoie ce nom ; sinon renvoie le nom inchangé
