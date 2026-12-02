@@ -151,6 +151,7 @@
 				if (h < st.hmin) { st.hmin = h; }
 				if (h > st.hmax) { st.hmax = h; }
 				if (h - ref >= 3) { st.gain += h - ref; ref = h; } else if (ref - h >= 3) { st.loss += ref - h; ref = h; }
+				pts[i].g = st.gain; pts[i].l = st.loss;
 			}
 			// Pente en %, calculée sur au moins 40 m
 			st.smin = Infinity; st.smax = -Infinity;
@@ -315,7 +316,12 @@
 		if (sw.shtrh && p.h !== undefined) { row(tr('alt'), Math.round(p.h) + ' m'); }
 		if (sw.shtrt && p.time !== undefined) { row(tr('time'), fmtDate(p.time)); }
 		if (sw.shtrtwob && p.time !== undefined && st.t0 !== undefined) { row(tr('elapsed'), fmtDur((p.time - st.t0) / 1000)); }
-		if (sw.shtrrr && st.gain !== undefined) { row(tr('gain'), '+' + Math.round(st.gain) + ' / -' + Math.round(st.loss) + ' m'); }
+		if (sw.shtrrr && st.gain !== undefined) {
+			// Dénivelé cumulé depuis le départ jusqu'au point cliqué 
+			var g = p.g !== undefined ? p.g : st.gain, l = p.l !== undefined ? p.l : st.loss;
+			row(tr('gainpos', 'Dénivelé positif cumulé'), '+' + Math.round(g) + ' m' + (Math.round(st.gain) !== Math.round(g) ? ' / ' + Math.round(st.gain) + ' m' : ''));
+			row(tr('lossneg', 'Dénivelé négatif cumulé'), '-' + Math.round(l) + ' m' + (Math.round(st.loss) !== Math.round(l) ? ' / ' + Math.round(st.loss) + ' m' : ''));
+		}
 		if (sw.shtrs && p.s !== undefined) { row(tr('slope'), fmtNum(p.s, 1) + ' %'); }
 		if (sw.shtrv && p.v !== undefined) { row(tr('speed'), fmtNum(p.v, 1) + ' km/h'); }
 		if (sw.shtrpace && p.v > 0.3) { row(tr('pace'), fmtNum(60 / p.v, 1) + ' min/km'); }

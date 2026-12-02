@@ -53,8 +53,9 @@
 		return m ? [+m[1], +m[2], +m[3]] : [255, 0, 0];
 	}
 	// t = 0 : couleur très claire ; t = 1 : couleur pleine
-	function tint(rgb, t) {
-		var f = 0.2 + 0.8 * Math.max(0, Math.min(1, t));
+	function tint(rgb, t, min) {
+		min = min === undefined ? 0.2 : min;
+		var f = min + (1 - min) * Math.max(0, Math.min(1, t));
 		return 'rgb(' + rgb.map(function (c) { return Math.round(255 - (255 - c) * f); }).join(',') + ')';
 	}
 	function mean(a, b) {
@@ -83,13 +84,15 @@
 				return v === undefined ? col : G.scaleColor((v - sc.min) / ((sc.max - sc.min) || 1));
 			};
 		}
-		if (o.gint) {
-			var ik = o.gint === 'own' ? k : o.gint, r = span(st, ik), base = rgbOf(col);
+		// Graphique combiné : intensité de la couleur (couleur choisie de chaque courbe) selon l'altitude, sauf si Gintensity en décide autrement
+		var gi = o.gint || (st.o.selectable ? 'h' : ''), floor = st.o.selectable ? 0.35 : 0.2;
+		if (gi) {
+			var ik = gi === 'own' ? k : gi, r = span(st, ik), base = rgbOf(col);
 			return function (a, b) {
 				var v = mean(a[ik], b[ik]);
-				if (v === undefined) { return tint(base, 0.5); }
+				if (v === undefined) { return tint(base, 0.5, floor); }
 				if (ik === 's') { v = Math.abs(v); }
-				return tint(base, (v - r.min) / ((r.max - r.min) || 1));
+				return tint(base, (v - r.min) / ((r.max - r.min) || 1), floor);
 			};
 		}
 		return null;
@@ -199,7 +202,7 @@
 
 		var ev = global.PointerEvent ? ['pointermove', 'pointerleave'] : ['mousemove', 'mouseleave'];
 		cv.addEventListener(ev[0], function (e) { hover(st, e); });
-		cv.addEventListener(ev[1], function () { tip.style.display = 'none'; cur.style.display = 'none'; if (inst.hideMarker) { inst.hideMarker(); } });
+		cv.addEventListener(ev[1], function () { tip.style.display = 'none'; hideCursors(inst); if (inst.hideMarker) { inst.hideMarker(); } });
 
 		all = all.filter(function (s) { return s.box !== box; });
 		all.push(st);
@@ -269,17 +272,29 @@
 				var sty = styleOf(st, k), col = sty.color || trackColor(st, t, ti), pen = false, lastX = 0, segCol = segmentColor(st, k, col);
 				if (segCol) {
 					// Couleur variable le long de la courbe (Trcolgraph ou Gintensity) : un petit trait par segment
-					var prev = null, fillIt = st.o.fill > 0 && k === 'h' && active.length === 1;
+					// Remplissage sous la courbe d'altitude : graphique de dénivelé seul, ou graphique combiné (jamais sous la pente ni la vitesse)
+					var prev = null, fillA = st.o.fill > 0 ? st.o.fill : (st.o.selectable ? 0.6 : 0), fillIt = fillA > 0 && k === 'h' && (active.length === 1 || st.o.selectable);
 					ctx.lineWidth = k === 'h' ? 2.5 : 2; ctx.setLineDash(active.length === 1 ? [] : sty.dash); ctx.lineCap = 'butt';
+					// Remplissage sous la courbe d'un seul tenant, avec un dégradé horizontal (pas de petits rectangles côte à côte : ils laissaient des hachures)
+					if (fillIt) {
+						var vp = t.pts.filter(function (p) { return typeof p[k] === 'number' && isFinite(p[k]); });
+						if (vp.length > 1) {
+							var x0 = X(vp[0].x), x1 = X(vp[vp.length - 1].x), grad = ctx.createLinearGradient(x0, 0, x1 + (x1 === x0 ? 1 : 0), 0);
+							vp.forEach(function (p, i) {
+								var off = Math.max(0, Math.min(1, (X(p.x) - x0) / ((x1 - x0) || 1)));
+								grad.addColorStop(off, segCol(vp[Math.max(0, i - 1)], vp[Math.max(1, i)]));
+							});
+							ctx.beginPath(); ctx.moveTo(x0, Y(k, vp[0][k]));
+							vp.forEach(function (p) { ctx.lineTo(X(p.x), Y(k, p[k])); });
+							ctx.lineTo(x1, padT + ph); ctx.lineTo(x0, padT + ph); ctx.closePath();
+							ctx.globalAlpha = Math.min(1, fillA); ctx.fillStyle = grad; ctx.fill(); ctx.globalAlpha = 1;
+						}
+					}
+					if (sty.dash.length === 0 || active.length === 1) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; }
 					t.pts.forEach(function (p) {
 						var okp = typeof p[k] === 'number' && isFinite(p[k]);
 						if (okp && prev) {
-							var c = segCol(prev, p);
-							if (fillIt) {
-								ctx.beginPath(); ctx.moveTo(X(prev.x), Y(k, prev[k])); ctx.lineTo(X(p.x) + 0.6, Y(k, p[k])); ctx.lineTo(X(p.x) + 0.6, padT + ph); ctx.lineTo(X(prev.x), padT + ph); ctx.closePath();
-								ctx.globalAlpha = Math.min(1, st.o.fill); ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 1;
-							}
-							ctx.beginPath(); ctx.strokeStyle = c; ctx.moveTo(X(prev.x), Y(k, prev[k])); ctx.lineTo(X(p.x), Y(k, p[k])); ctx.stroke();
+							ctx.beginPath(); ctx.strokeStyle = segCol(prev, p); ctx.moveTo(X(prev.x), Y(k, prev[k])); ctx.lineTo(X(p.x), Y(k, p[k])); ctx.stroke();
 						}
 						prev = okp ? p : null;
 					});
@@ -293,9 +308,9 @@
 				});
 				ctx.stroke();
 				// Remplissage sous la courbe d'altitude (graphique de dénivelé seul)
-				if (st.o.fill > 0 && k === 'h' && active.length === 1) {
+				if (k === 'h' && (active.length === 1 || st.o.selectable) && (st.o.fill > 0 || st.o.selectable)) {
 					ctx.lineTo(X(lastX), padT + ph); ctx.lineTo(X(0), padT + ph); ctx.closePath();
-					ctx.globalAlpha = Math.min(1, st.o.fill); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
+					ctx.globalAlpha = Math.min(1, st.o.fill > 0 ? st.o.fill : 0.6); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
 				}
 			});
 		});
@@ -305,11 +320,20 @@
 
 	function fg0(st) { return global.getComputedStyle(st.box).color || '#000'; }
 
+	// Barre verticale d'un graphique à l'abscisse x (en pixels dans le canvas), couleur de la courbe en plus lumineux
+	function placeCursor(st, x, col) {
+		var Lt = st.layout, rgb = rgbOf(col), lite = 'rgb(' + rgb.map(function (c) { return Math.round(c + (255 - c) * 0.45); }).join(',') + ')';
+		st.cur.style.cssText = 'display:block;left:' + (st.cv.offsetLeft + x) + 'px;top:' + (st.cv.offsetTop + Lt.padT) + 'px;height:' + Lt.ph + 'px;background:' + lite + ';box-shadow:0 0 4px ' + lite;
+	}
+	function hideCursors(inst) {
+		all.forEach(function (o) { if (o.inst === inst && o.cur) { o.cur.style.display = 'none'; } });
+	}
+
 	function hover(st, e) {
 		var Lt = st.layout;
 		if (!Lt) { return; }
 		var r = st.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-		if (x < Lt.padL || x > Lt.padL + Lt.pw) { st.tip.style.display = 'none'; st.cur.style.display = 'none'; return; }
+		if (x < Lt.padL || x > Lt.padL + Lt.pw) { st.tip.style.display = 'none'; hideCursors(st.inst); return; }
 		var dist = (x - Lt.padL) / Lt.pw * Lt.xs, k0 = Lt.active[0], lines = [dist.toFixed(2) + ' ' + UNITS.x], pick = null, gapBest = Infinity, forced = null;
 
 		st.tracks.forEach(function (t, i) {
@@ -334,8 +358,14 @@
 
 		// Barre verticale qui suit la souris : couleur de la courbe, en plus lumineux
 		if (pick) {
-			var rgb = rgbOf(pick.col || fg0(st)), lite = 'rgb(' + rgb.map(function (c) { return Math.round(c + (255 - c) * 0.45); }).join(',') + ')';
-			st.cur.style.cssText = 'display:block;left:' + (st.cv.offsetLeft + x) + 'px;top:' + (st.cv.offsetTop + Lt.padT) + 'px;height:' + Lt.ph + 'px;background:' + lite + ';box-shadow:0 0 4px ' + lite;
+			placeCursor(st, x, pick.col || fg0(st));
+			// Même position sur les autres graphiques de la carte (altitude, pente, vitesse…)
+			all.forEach(function (o) {
+				if (o === st || o.inst !== st.inst || !o.layout || !document.body.contains(o.box)) { return; }
+				var L2 = o.layout, k2 = L2.active[0], c2 = (k2 && styleOf(o, k2).color) || (o.tracks[0] ? trackColor(o, o.tracks[0], 0) : fg0(o));
+				if (!(L2.xs > 0)) { o.cur.style.display = 'none'; return; }
+				placeCursor(o, L2.padL + dist / L2.xs * L2.pw, c2);
+			});
 		}
 		if (pick && st.inst.showAt) {
 			st.inst.showAt(pick.point, '<strong>' + esc(pick.name) + '</strong><br>' + dist.toFixed(2) + ' km' + (pick.parts.length ? '<br>' + pick.parts.map(esc).join('<br>') : ''));

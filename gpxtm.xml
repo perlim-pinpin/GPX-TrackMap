@@ -7,7 +7,7 @@
 	<license>GNU/GPL v2 ou ultérieure</license>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
 	<authorUrl>https://www.perlimpinpin.fr</authorUrl>
-	<version>2.9.6</version>
+	<version>2.10.7</version>
 	<description>PLG_CONTENT_GPXTM_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/GPX-TrackMap/changelog.xml</changelogurl>
 	<!-- Espace de noms : doit correspondre à celui de la classe et du provider -->
@@ -123,8 +123,6 @@
 				<field name="spmap_height" type="text" default="150px" label="GPXTM_PLG_SPH" />
 				<field name="vpmap_width" type="text" default="100%" label="GPXTM_PLG_VPW" />
 				<field name="vpmap_height" type="text" default="150px" label="GPXTM_PLG_VPH" />
-				<field name="cpmap_width" type="text" default="100%" label="GPXTM_PLG_CPW" />
-				<field name="cpmap_height" type="text" default="250px" label="GPXTM_PLG_CPH" />
 				<field name="hr_graphs" type="spacer" hr="true" />
 				<field name="sep_graphs" type="spacer" label="GPXTM_SEP_GRAPHS" class="fw-bold fs-5" />
 				<field name="showelevation" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_ELE" description="GPXTM_PLG_ELE_DESC">
@@ -139,10 +137,16 @@
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
+				<field name="hr_combined" type="spacer" hr="true" />
+				<field name="sep_combined" type="spacer" label="GPXTM_SEP_COMBINED" class="fw-bold fs-5" />
 				<field name="showcombined" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_COMBINED" description="GPXTM_PLG_COMBINED_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
+				<field name="cmap_width" type="text" default="" label="GPXTM_PLG_CMW" description="GPXTM_PLG_CMW_DESC" showon="showcombined:1" />
+				<field name="cmap_height" type="text" default="" label="GPXTM_PLG_CMH" description="GPXTM_PLG_CMH_DESC" showon="showcombined:1" />
+				<field name="cpmap_width" type="text" default="100%" label="GPXTM_PLG_CPW" showon="showcombined:1" />
+				<field name="cpmap_height" type="text" default="250px" label="GPXTM_PLG_CPH" showon="showcombined:1" />
 				<field name="combcurves" type="checkboxes" default="h,s,v" label="GPXTM_PLG_COMBCURVES" description="GPXTM_PLG_COMBCURVES_DESC" showon="showcombined:1">
 					<option value="h">GPXTM_CP_ELE</option>
 					<option value="s">GPXTM_CP_SLOPE</option>

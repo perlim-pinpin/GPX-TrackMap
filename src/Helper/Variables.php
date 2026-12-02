@@ -91,14 +91,6 @@ final class Variables
 					['plg', 'showelevation', 'pbool', null, 'Affiche le graphique du dénivelé (uniquement si le fichier GPX contient les altitudes)', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'showslope', 'pbool', null, 'Affiche le graphique de la pente (uniquement si le fichier GPX contient les altitudes)', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'showspeed', 'pbool', null, 'Affiche le graphique de la vitesse (uniquement si le fichier GPX contient les heures)', null, 'valeur par défaut : réglage de l’administration'],
-					['plg', 'showcombined', 'pbool', null, 'Affiche un graphique unique qui combine dénivelé, pente et vitesse ; le visiteur coche les courbes à afficher', null, 'valeur par défaut : réglage de l’administration'],
-					['plg', 'combcurves', 'pstr', null, 'Courbes affichées au départ dans le graphique combiné : h (dénivelé), s (pente), v (vitesse)', null, 'ex. h,s,v ; valeur par défaut : réglage de l’administration'],
-					['plg', 'cpcolor_h', 'pstr', null, 'Graphique combiné : couleur de la courbe du dénivelé ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
-					['plg', 'cpline_h', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe du dénivelé', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
-					['plg', 'cpcolor_s', 'pstr', null, 'Graphique combiné : couleur de la courbe de la pente ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
-					['plg', 'cpline_s', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe de la pente', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
-					['plg', 'cpcolor_v', 'pstr', null, 'Graphique combiné : couleur de la courbe de la vitesse ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
-					['plg', 'cpline_v', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe de la vitesse', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
 				],
 			],
 			[
@@ -115,8 +107,6 @@ final class Variables
 					['plg', 'spmap_height', 'pstr', null, 'Hauteur du graphique de la pente (remplace %MAP_SP_HEIGHT%)', null, 'ex. 150px'],
 					['plg', 'vpmap_width', 'pstr', null, 'Largeur du graphique de la vitesse (remplace %MAP_VP_WIDTH%)', null, 'ex. 100% ou 600px'],
 					['plg', 'vpmap_height', 'pstr', null, 'Hauteur du graphique de la vitesse (remplace %MAP_VP_HEIGHT%)', null, 'ex. 150px'],
-					['plg', 'cpmap_width', 'pstr', null, 'Largeur du graphique combiné (remplace %MAP_CP_WIDTH%)', null, 'ex. 100% ou 600px'],
-					['plg', 'cpmap_height', 'pstr', null, 'Hauteur du graphique combiné (remplace %MAP_CP_HEIGHT%)', null, 'ex. 250px'],
 					['tpl', '%MAPID%', '', null, 'Identifiant unique de la carte ; on y ajoute _hp, _sp… pour les graphiques', null, null],
 					['tpl', '%GPXVIEW%', '', null, 'Remplacé par gpxview:fichier.gpx:Style (classe de la carte)', null, null],
 					['tpl', '%MAPWIDTH%', '', null, 'Largeur de la carte', null, null],
@@ -242,7 +232,7 @@ final class Variables
 					['js', 'Shtrtabs', 'mixed', 'false', 'Affiche l’heure absolue au lieu du temps écoulé depuis le départ : dans l’info au clic ou au survol (k), comme graduation de l’axe du graphique (p), ou les deux (kp)', ['false', '"k"', '"p"', '"kp"'], null],
 					['js', 'Movevmin', 'num', '1', 'Vitesse minimale pour considérer qu’il y a mouvement', null, null],
 					['js', 'Shtrh', 'bool', 'false', 'Affiche l’altitude dans l’info de la trace', null, null],
-					['js', 'Shtrrr', 'bool', 'false', 'Affiche le dénivelé positif cumulé dans l’info de la trace', null, null],
+					['js', 'Shtrrr', 'bool', 'false', 'Affiche le dénivelé positif cumulé (positif et négatif, du départ au point cliqué ; total de la trace après « / ») dans l’info de la trace', null, null],
 					['js', 'Shtrs', 'bool', 'false', 'Affiche la pente dans l’info de la trace', null, null],
 					['js', 'Shtrv', 'bool', 'false', 'Affiche la vitesse dans l’info de la trace', null, null],
 					['js', 'Shtrpace', 'bool', 'false', 'Affiche l’allure (pace) dans l’info de la trace', null, null],
@@ -379,6 +369,25 @@ final class Variables
 					['js', 'Trackwptname', 'str', '""', 'Avec Trackwpt=name : texte cherché dans le nom des waypoints de chaque fichier (sans tenir compte des majuscules) ; à défaut, le premier waypoint du fichier, puis le départ', null, null],
 				],
 			],
+			[
+				'title' => 'Graphique combiné',
+				'desc'  => 'Un seul graphique qui réunit dénivelé, pente et vitesse : le visiteur coche les courbes à afficher. Activé avec showcombined=1 ; la courbe du dénivelé est colorée dessous, celles de la pente et de la vitesse le sont sur leur tracé.',
+				'tab'   => 'charts',
+				'rows'  => [
+					['plg', 'showcombined', 'pbool', null, 'Affiche un graphique unique qui combine dénivelé, pente et vitesse ; le visiteur coche les courbes à afficher', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'cmap_width', 'pstr', null, 'Largeur de la carte quand le graphique combiné est affiché (remplace %MAPWIDTH%) ; vide = map_width', null, 'ex. 100% ou 600px'],
+					['plg', 'cmap_height', 'pstr', null, 'Hauteur de la carte quand le graphique combiné est affiché (remplace %MAPHEIGHT%) ; vide = map_height', null, 'ex. 400px'],
+					['plg', 'cpmap_width', 'pstr', null, 'Largeur du graphique combiné (remplace %MAP_CP_WIDTH%)', null, 'ex. 100% ou 600px'],
+					['plg', 'cpmap_height', 'pstr', null, 'Hauteur du graphique combiné (remplace %MAP_CP_HEIGHT%)', null, 'ex. 250px'],
+					['plg', 'combcurves', 'pstr', null, 'Courbes affichées au départ dans le graphique combiné : h (dénivelé), s (pente), v (vitesse)', null, 'ex. h,s,v ; valeur par défaut : réglage de l’administration'],
+					['plg', 'cpcolor_h', 'pstr', null, 'Graphique combiné : couleur de la courbe du dénivelé ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
+					['plg', 'cpline_h', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe du dénivelé', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
+					['plg', 'cpcolor_s', 'pstr', null, 'Graphique combiné : couleur de la courbe de la pente ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
+					['plg', 'cpline_s', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe de la pente', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
+					['plg', 'cpcolor_v', 'pstr', null, 'Graphique combiné : couleur de la courbe de la vitesse ; vide = couleur de chaque trace', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
+					['plg', 'cpline_v', 'pstr', null, 'Graphique combiné : forme de la ligne de la courbe de la vitesse', null, 'solid / dashed / dotted / dashdot / longdash ; valeur par défaut : réglage de l’administration'],
+				],
+			],
 		];
 	}
 
@@ -405,7 +414,7 @@ final class Variables
 			}
 		}
 		foreach (['downloadgpx', 'downloadtext', 'downloadcolor', 'difcolors', 'profilecolor', 'satprofile', 'showelevation', 'showslope', 'showspeed',
-			'showcombined', 'combcurves', 'smoothele', 'smoothslope', 'smoothspeed', 'showimages', 'geoimg', 'recenter', 'mapstyle', 'maps', 'map_width', 'map_height', 'showtrackinfo', 'showclickalt'] as $name) {
+			'showcombined', 'combcurves', 'smoothele', 'smoothslope', 'smoothspeed', 'showimages', 'geoimg', 'recenter', 'mapstyle', 'maps', 'map_width', 'map_height', 'cmap_width', 'cmap_height', 'showtrackinfo', 'showclickalt'] as $name) {
 			$hints[$name] ??= $known[$name] ?? $name;
 		}
 

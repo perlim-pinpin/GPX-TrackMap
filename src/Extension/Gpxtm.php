@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.9.6
+ * @version      2.10.7
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -39,7 +39,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		"showimages","geoimg","downloadgpx","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
 		"hpmap_height","gpxpath","gpximagepath","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","satprofile","profilecolor",
 		"showslope","showspeed","difcolors","downloadtext","downloadcolor","showcombined","combcurves",
-		"spmap_width","spmap_height","vpmap_width","vpmap_height","cpmap_width","cpmap_height",
+		"spmap_width","spmap_height","vpmap_width","vpmap_height","cpmap_width","cpmap_height","cmap_width","cmap_height",
 		"cpcolor_h","cpcolor_s","cpcolor_v","cpline_h","cpline_s","cpline_v","colors","color","gcolors","gcolor","showclickalt","showtrackinfo","maps","defaulticon","recenter","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp",
 	];
 
@@ -83,7 +83,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.9.6';
+	private const VERSION = '2.10.7';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -134,7 +134,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	private static function isGpxFile(string $path): bool
 	{
 		// Les déclarations d'entités (DOCTYPE) n'ont pas leur place dans un fichier GPX
-		if (stripos((string) file_get_contents($path, false, null, 0, 8192), '<!ENTITY') !== false) {
+		if (stripos((string) file_get_contents($path, false, null, 0, self::UPLOAD_MAX), '<!ENTITY') !== false) {
 			return false;
 		}
 
@@ -433,6 +433,28 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return \array_slice(array_values($found), 0, self::MAX_FOLDER_FILES);
 	}
 
+	// Dossier relatif nettoyé : segments en lettres, chiffres, . _ - + ( ) et espace ; chaîne vide si un segment est refusé (« .. », guillemets, etc.)
+	private static function cleanFolder(string $path): string
+	{
+		$parts = [];
+
+		foreach (explode('/', trim(str_replace('\\', '/', $path))) as $segment) {
+			$segment = trim($segment);
+
+			if ($segment === '' || $segment === '.') {
+				continue;
+			}
+
+			if ($segment === '..' || !preg_match('/^[\p{L}\p{N}._\-+() ]+$/u', $segment)) {
+				return '';
+			}
+
+			$parts[] = $segment;
+		}
+
+		return implode('/', $parts);
+	}
+
 	// Nettoie un chemin de fichier GPX : sous-dossiers permis, pas de « .. » ni de caractères spéciaux, extension .gpx obligatoire
 	private static function cleanGpxPath(string $path): string
 	{
@@ -620,7 +642,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				} else {
 					return;
 				}
-			} elseif (\in_array($canonical, ['map_width', 'map_height', 'hpmap_width', 'hpmap_height', 'spmap_width', 'spmap_height', 'vpmap_width', 'vpmap_height', 'cpmap_width', 'cpmap_height'], true)) {
+			} elseif (\in_array($canonical, ['map_width', 'map_height', 'hpmap_width', 'hpmap_height', 'spmap_width', 'spmap_height', 'vpmap_width', 'vpmap_height', 'cpmap_width', 'cpmap_height', 'cmap_width', 'cmap_height'], true)) {
 				// Dimensions : chiffres, lettres, %, point, tiret (insérées dans un attribut style)
 				$value = (string) preg_replace('/[^0-9a-zA-Z.%\- ]/', '', $value);
 			} elseif ($canonical === 'tmpl' || $canonical === 'ctmpl') {
@@ -630,8 +652,12 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					$value .= '.html';
 				}
 			} elseif ($canonical === 'gpxpath' || $canonical === 'gpximagepath') {
-				// Dossiers : pas de remontée dans l'arborescence
-				$value = trim(str_replace(['\\', '..'], ['/', ''], $value), '/');
+				// Dossiers : mêmes règles que pour les fichiers (lettres, chiffres, . _ - + ( ) et espace ; jamais de « .. » ni de guillemets)
+				$clean = self::cleanFolder($value);
+				if ($clean === '' && trim($value, "/\\ ") !== '') {
+					return; // dossier refusé : on garde le dossier par défaut
+				}
+				$value = $clean;
 			} elseif ($canonical === 'colors' || $canonical === 'color') {
 				// Couleurs des traces de cette carte (codes séparés par des virgules) : « color » est un raccourci de « colors »
 				$value     = (string) preg_replace('/[^#0-9a-zA-Z,]/', '', $value);
@@ -778,6 +804,15 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			// celles saisies dans l'article les remplacent
 			$tokens = array_merge(explode(";", $defjsvars), \array_slice($gpxviewcmd, 1));
 
+			// Une virgule écrite à la place d'un point-virgule (« bar_gain=1,bar_alt=1 ») sépare aussi deux variables
+			$split = [];
+			foreach ($tokens as $token) {
+				foreach ((array) preg_split('/,(?=\s*[A-Za-z_][A-Za-z0-9_]*\s*=)/', $token) as $part) {
+					$split[] = $part;
+				}
+			}
+			$tokens = $split;
+
 			$center          = "";
 			$data            = []; // variables propres à cette carte (attributs data-*)
 			$explicit        = []; // variables du plugin écrites dans la balise
@@ -824,8 +859,12 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			// Remplissage du modèle avec les valeurs
 			$gpxmap = $template;
 			$gpxmap = str_replace("%MAPID%", $mapid, $gpxmap);
-			$gpxmap = str_replace("%MAPWIDTH%", $pars->get("map_width"), $gpxmap);
-			$gpxmap = str_replace("%MAPHEIGHT%", $pars->get("map_height"), $gpxmap);
+			// Avec showcombined=1, cmap_width / cmap_height (s'ils sont renseignés) remplacent la taille de la carte
+			$combMap = $pars->get("showcombined") == 1;
+			$mapW    = $combMap ? self::dim($pars, "cmap_width", "map_width", "100%") : $pars->get("map_width");
+			$mapH    = $combMap ? self::dim($pars, "cmap_height", "map_height", "400px") : $pars->get("map_height");
+			$gpxmap = str_replace("%MAPWIDTH%", $mapW, $gpxmap);
+			$gpxmap = str_replace("%MAPHEIGHT%", $mapH, $gpxmap);
 			$gpxmap = str_replace("%MAP_HP_WIDTH%", $pars->get("hpmap_width"), $gpxmap);
 			$gpxmap = str_replace("%MAP_HP_HEIGHT%", $pars->get("hpmap_height"), $gpxmap);
 			$gpxmap = str_replace("%MAP_SP_WIDTH%", self::dim($pars, "spmap_width", "hpmap_width", "100%"), $gpxmap);
@@ -893,7 +932,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			// URL du premier fichier GPX
 			$gpxhttppath = $gpxUrl . implode("/", array_map("rawurlencode", explode("/", $algpx[0])));
-			$gpxmap = str_replace("%GPXHREF%", $gpxhttppath, $gpxmap);
+			$gpxmap = str_replace("%GPXHREF%", htmlspecialchars($gpxhttppath, ENT_QUOTES, 'UTF-8'), $gpxmap);
 
 			// Construction de l'avertissement (disclaimer) si activé
 			if ($pars->get("disclaimer") == 1) {
@@ -918,7 +957,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				if ($btnColor === '') {
 					$btnColor = '#1a73e8';
 				}
-				$downloadgpx = "<a class=\"gpxtm-download\" href=\"" . $gpxhttppath . "\" download style=\"display:inline-block;padding:.45em 1.1em;border-radius:4px;background:"
+				$downloadgpx = "<a class=\"gpxtm-download\" href=\"" . htmlspecialchars($gpxhttppath, ENT_QUOTES, 'UTF-8') . "\" download style=\"display:inline-block;padding:.45em 1.1em;border-radius:4px;background:"
 					. $btnColor . ";color:" . self::contrastColor($btnColor) . ";text-decoration:none;font-weight:600;line-height:1.2\">"
 					. htmlspecialchars($btnText, ENT_QUOTES, 'UTF-8') . "</a>  " . $disclaimer;
 				$gpxmap = str_replace("%GPXDOWN%", $downloadgpx, $gpxmap);
@@ -968,7 +1007,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			}
 			// Modèle sans zone d'informations : elle est ajoutée au-dessus de la carte quand la balise demande showtrackinfo=1
 			if (strpos($gpxmap, 'id="' . $mapid . 'trackinfo"') === false && isset($explicit['showtrackinfo']) && $pars->get("showtrackinfo", 0) == 1) {
-				$gpxmap = '<div id="' . $mapid . 'trackinfo" class="gpxtm-trackinfo" style="width:' . $pars->get("map_width") . '"></div>' . "\n" . $gpxmap;
+				$gpxmap = '<div id="' . $mapid . 'trackinfo" class="gpxtm-trackinfo" style="width:' . $mapW . '"></div>' . "\n" . $gpxmap;
 			}
 			$gpxmap = str_replace('id="' . $mapid . 'trackinfo"', 'id="' . $mapid . 'trackinfo" data-items="' . implode(',', $barItems) . '"', $gpxmap);
 
@@ -1146,7 +1185,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			$config = "";
 			if (!self::$configDone) {
 				self::$configDone = true;
-				$keys   = ['dist' => 'DIST', 'alt' => 'ALT', 'gain' => 'GAIN', 'slope' => 'SLOPE', 'speed' => 'SPEED', 'pace' => 'PACE', 'dur' => 'DUR', 'moving' => 'MOVING',
+				$keys   = ['dist' => 'DIST', 'alt' => 'ALT', 'gain' => 'GAIN', 'gainpos' => 'GAINPOS', 'lossneg' => 'LOSSNEG', 'slope' => 'SLOPE', 'speed' => 'SPEED', 'pace' => 'PACE', 'dur' => 'DUR', 'moving' => 'MOVING',
 					'elapsed' => 'ELAPSED', 'time' => 'TIME', 'start' => 'START', 'finish' => 'FINISH', 'hr' => 'HR', 'cad' => 'CAD', 'temp' => 'TEMP', 'coord' => 'COORD',
 					'avgspeed' => 'AVGSPEED', 'avgspeedmov' => 'AVGSPEEDMOV', 'avgpace' => 'AVGPACE', 'avgpacemov' => 'AVGPACEMOV', 'fullscreen' => 'FULLSCREEN',
 					'locate' => 'LOCATE', 'recenter' => 'RECENTER', 'consentQ' => 'CONSENT_Q', 'consentNo' => 'CONSENT_NO', 'nodata' => 'NODATA', 'nomap' => 'NOMAP',
