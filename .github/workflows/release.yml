@@ -1,0 +1,26 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la version
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          grep -q "<version>$V</version>" plg_content_gpxtm/gpxtm.xml || { echo "La version de gpxtm.xml ne correspond pas à $V"; exit 1; }
+      - name: Fabriquer le zip
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          cd plg_content_gpxtm && zip -qr "../plg_content_gpxtm_v${V}_J6.zip" .
+          cd .. && sha256sum "plg_content_gpxtm_v${V}_J6.zip" > "plg_content_gpxtm_v${V}_J6.zip.sha256"
+      - name: Créer la release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            plg_content_gpxtm_v*_J6.zip
+            plg_content_gpxtm_v*_J6.zip.sha256

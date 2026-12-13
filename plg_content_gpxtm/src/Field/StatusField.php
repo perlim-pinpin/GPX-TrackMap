@@ -1,0 +1,164 @@
+<?php
+
+/**
+ * @package      GPX-TrackMap
+ * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
+ * @license      GNU General Public License version 2 or later; see LICENSE.txt
+ */
+
+namespace Perlimpinpin\Plugin\Content\Gpxtm\Field;
+
+// Empêche l'accès direct au fichier
+\defined('_JEXEC') or die;
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\Form\FormField;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\Registry\Registry;
+
+/**
+ * Onglet « Statut » : tableau en lecture seule des éléments nécessaires au fonctionnement
+ * de GPX-TrackMap (versions, extensions PHP, dossiers) et de l'état de SIG-Plus (facultatif).
+ */
+class StatusField extends FormField
+{
+	protected $type = 'Status';
+
+	protected function getLabel(): string
+	{
+		return '';
+	}
+
+	private static function e(string $text): string
+	{
+		return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+	}
+
+	// Version lue dans le fichier XML d'une extension (ou « ? »)
+	private static function xmlVersion(string $file): string
+	{
+		if (is_file($file)) {
+			$xml = @simplexml_load_file($file);
+			if ($xml !== false && isset($xml->version)) {
+				return (string) $xml->version;
+			}
+		}
+
+		return '?';
+	}
+
+	// Ligne : [libellé, valeur, état] ; état true = OK, false = à vérifier, null = information
+	private static function yesNo(bool $v): string
+	{
+		return Text::_($v ? 'GPXTM_ST_AVAILABLE' : 'GPXTM_ST_UNAVAILABLE');
+	}
+
+	private static function table(string $title, array $rows): string
+	{
+		$html = '<h4 class="mt-4">' . self::e(Text::_($title)) . '</h4>'
+			. '<table class="table table-striped" style="max-width:52rem"><thead><tr><th>'
+			. self::e(Text::_('GPXTM_ST_ITEM')) . '</th><th>' . self::e(Text::_('GPXTM_ST_VALUE')) . '</th></tr></thead><tbody>';
+
+		foreach ($rows as [$label, $value, $ok]) {
+			$badge = '';
+			if ($ok === true) {
+				$badge = ' <span class="badge bg-success">&#10003;</span>';
+			} elseif ($ok === false) {
+				$badge = ' <span class="badge bg-warning text-dark">!</span>';
+			}
+			$html .= '<tr><td>' . $label . '</td><td>' . $value . $badge . '</td></tr>';
+		}
+
+		return $html . '</tbody></table>';
+	}
+
+	protected function getInput(): string
+	{
+		Factory::getApplication()->getLanguage()->load('plg_content_gpxtm', JPATH_ADMINISTRATOR);
+
+		$plgDir = JPATH_PLUGINS . '/content/gpxtm';
+
+		// Général
+		$general = [];
+		$general[] = [Text::_('GPXTM_ST_VERSION'), self::e(self::xmlVersion($plgDir . '/gpxtm.xml')), null];
+		$general[] = [Text::_('GPXTM_ST_JOOMLA'), self::e(JVERSION), null];
+		$general[] = [Text::_('GPXTM_ST_PHP'), self::e(PHP_VERSION), version_compare(PHP_VERSION, '8.1.0', '>=')];
+		$general[] = [Text::_('GPXTM_ST_SIMPLEXML'), self::yesNo(function_exists('simplexml_load_string')), function_exists('simplexml_load_string')];
+		$general[] = [Text::_('GPXTM_ST_LEAFLET'), is_dir($plgDir . '/vendor/leaflet') ? Text::_('GPXTM_ST_OK') : Text::_('GPXTM_ST_MISSING'), is_dir($plgDir . '/vendor/leaflet')];
+
+		// Formats et options (extensions facultatives)
+		$formats = [];
+		$formats[] = [Text::_('GPXTM_ST_ZIP'), self::yesNo(class_exists('ZipArchive')), null];
+		$formats[] = [Text::_('GPXTM_ST_SQLITE'), self::yesNo(extension_loaded('pdo_sqlite')), null];
+		$formats[] = [Text::_('GPXTM_ST_MBSTRING'), self::yesNo(extension_loaded('mbstring')), null];
+		$formats[] = [Text::_('GPXTM_ST_EXIF'), self::yesNo(function_exists('exif_read_data')), null];
+		$http = \function_exists('curl_init') || (bool) ini_get('allow_url_fopen');
+		$formats[] = [Text::_('GPXTM_ST_HTTP'), self::yesNo($http), null];
+
+		// Dossiers
+		$sub  = trim((string) $this->form->getValue('gpxpath', 'params', 'gpx'), '/\\');
+		$dir  = JPATH_ROOT . '/images/' . $sub;
+		$dirs = [];
+		$dirs[] = [Text::_('GPXTM_ST_GPXFOLDER') . ' <code>/images/' . self::e($sub) . '/</code>', is_dir($dir) ? Text::_('GPXTM_ST_OK') : Text::_('GPXTM_ST_MISSING'), is_dir($dir)];
+		$dirs[] = [Text::_('GPXTM_ST_WRITABLE'), is_writable($dir) ? Text::_('GPXTM_ST_YES') : Text::_('GPXTM_ST_NO'), is_writable($dir)];
+		$ignDir = $dir . '/ign';
+		$ignOk  = is_dir($ignDir) ? is_writable($ignDir) : is_writable($dir);
+		$dirs[] = [Text::_('GPXTM_ST_IGNDIR') . ' <code>/images/' . self::e($sub) . '/ign/</code>', Text::_(is_dir($ignDir) ? ($ignOk ? 'GPXTM_ST_IGN_EXISTS' : 'GPXTM_ST_IGN_LOCKED') : ($ignOk ? 'GPXTM_ST_IGN_CREATABLE' : 'GPXTM_ST_IGN_LOCKED')), $ignOk];
+
+		// Où PHP écrit réellement : dossier du site sur le serveur, chemin complet du dossier des altitudes et fichiers déjà créés
+		$dirs[] = [Text::_('GPXTM_ST_SITEROOT'), '<code>' . self::e(JPATH_ROOT) . '</code>', null];
+		$dirs[] = [Text::_('GPXTM_ST_IGNPATH'), '<code>' . self::e($ignDir) . '</code>', null];
+		$found  = [];
+
+		if (is_dir($ignDir)) {
+			try {
+				$it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($ignDir, \FilesystemIterator::SKIP_DOTS));
+
+				foreach ($it as $file) {
+					if ($file->isFile() && str_ends_with($file->getFilename(), '.ign.json')) {
+						$found[] = ltrim(str_replace('\\', '/', substr($file->getPathname(), \strlen($ignDir))), '/');
+
+						if (\count($found) >= 50) {
+							break;
+						}
+					}
+				}
+			} catch (\Throwable $e) {
+				// dossier illisible : on indique simplement qu'il n'y a rien à lister
+			}
+		}
+
+		$dirs[] = [Text::_('GPXTM_ST_IGNFILES'), $found ? \count($found) . ' <small>(' . self::e(implode(', ', \array_slice($found, 0, 5))) . (\count($found) > 5 ? ' …' : '') . ')</small>' : '0', null];
+
+		// SIG-Plus (facultatif)
+		$installed = is_dir(JPATH_PLUGINS . '/content/sigplus');
+		$enabled   = PluginHelper::isEnabled('content', 'sigplus');
+		$sp = [];
+		$sp[] = [Text::_('GPXTM_ST_SP_INSTALLED'), self::yesNo($installed), null];
+		$sp[] = [Text::_('GPXTM_ST_SP_ENABLED'), self::yesNo($enabled), $installed ? $enabled : null];
+
+		if ($installed) {
+			$sp[] = [Text::_('GPXTM_ST_SP_VERSION'), self::e(self::xmlVersion(JPATH_PLUGINS . '/content/sigplus/sigplus.xml')), null];
+		}
+
+		if ($enabled) {
+			$plg  = PluginHelper::getPlugin('content', 'sigplus');
+			$base = trim(str_replace('\\', '/', (string) (new Registry($plg->params ?? ''))->get('base_folder', 'images')), '/');
+			$sp[] = [Text::_('GPXTM_ST_SP_BASE') . ' <code>' . self::e($base) . '</code>', ($base === 'images' || str_starts_with($base, 'images/')) ? Text::_('GPXTM_ST_OK') : Text::_('GPXTM_ST_SP_BASE_BAD'), $base === 'images' || str_starts_with($base, 'images/')];
+		}
+
+		$onParam = (int) $this->form->getValue('sigplus', 'params', 0) === 1;
+		$sp[] = [Text::_('GPXTM_ST_SP_OPTION'), Text::_($onParam ? 'GPXTM_ST_ENABLED' : 'GPXTM_ST_DISABLED'), $onParam && !$enabled ? false : null];
+
+		$note = '<div class="alert alert-info mt-3" style="max-width:52rem">' . Text::_($enabled ? 'GPXTM_ST_SP_NOTE_OK' : 'GPXTM_ST_SP_NOTE_NO') . '</div>';
+
+		return '<div class="gpxtm-info w-100">'
+			. '<p>' . Text::_('GPXTM_ST_INTRO') . '</p>'
+			. self::table('GPXTM_ST_SEC_GENERAL', $general)
+			. self::table('GPXTM_ST_SEC_FORMATS', $formats)
+			. self::table('GPXTM_ST_SEC_FOLDERS', $dirs)
+			. self::table('GPXTM_ST_SEC_SP', $sp)
+			. $note . '</div>';
+	}
+}

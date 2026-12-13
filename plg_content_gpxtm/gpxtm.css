@@ -1,0 +1,40 @@
+.gpxtmcont {
+  position: relative;
+  float: center;
+  text-align: left;
+  color: white;
+  margin: 2px;
+}
+.gpxtmbot {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 18px;
+  position: absolute;
+  bottom: 8px;
+  left: 14px;
+  padding:2px;
+  color:white!important;background-color:#111111!important;opacity:.6;
+}
+* {
+  box-sizing: border-box;
+}
+.gpxtmcol {
+  float: none;
+  max-width: 50%;
+  padding: 2px;
+}
+
+/* Photos sous la carte : pleine largeur du conteneur, quel que soit le gabarit du site (les pourcentages imgwidth s'y rapportent) */
+.gpxtm-photos { display: block; width: 100%; flex: 1 1 100%; min-width: 0; clear: both; }
+.gpxtmrow { display: flex; flex-wrap: wrap; align-items: flex-start; width: 100%; }
+
+/* Clearfix (clear floats) */
+.gpxtmrow::after {
+  content: "";
+  clear: both;
+  display: table;
+}
+
+/* Galerie SIG-Plus (facultative) : pleine largeur sous la carte */
+.gpxtm-sigplus { width: 100%; clear: both; }
+
+/* Intitulé des waypoints affiché en permanence (Shwplabel) */
