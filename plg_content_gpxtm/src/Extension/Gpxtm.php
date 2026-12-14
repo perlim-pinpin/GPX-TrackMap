@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.14.1
+ * @version      2.14.2
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -86,7 +86,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.14.1';
+	private const VERSION = '2.14.2';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';

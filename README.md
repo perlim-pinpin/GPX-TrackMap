@@ -2,7 +2,7 @@
 
 Plugin de contenu **Joomla 5/6** : affiche vos traces GPX sur une carte interactive (Leaflet, OpenStreetMap, IGN…), avec graphiques de dénivelé, pente et vitesse, photos, waypoints et bouton de téléchargement.
 
-Version actuelle : **2.14.1** · PHP 8.3 ou plus · Licence GNU GPL v2 ou ultérieure · [perlimpinpin.fr](https://www.perlimpinpin.fr)
+Version actuelle : **2.14.2** · PHP 8.3 ou plus · Licence GNU GPL v2 ou ultérieure · [perlimpinpin.fr](https://www.perlimpinpin.fr)
 
 ## Installation
 

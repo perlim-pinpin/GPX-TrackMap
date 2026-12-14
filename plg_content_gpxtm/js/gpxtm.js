@@ -10,7 +10,7 @@
 
 	var L = global.L;
 	if (!L) { return; }
-	var JS_VERSION = '2.14.1';
+	var JS_VERSION = '2.14.2';
 
 	// La configuration (langue, textes) est écrite dans la page après le chargement du script : relue au démarrage
 	var CFG = {}, T = {};

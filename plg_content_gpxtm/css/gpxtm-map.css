@@ -41,3 +41,10 @@
 .gpxtm-trackinfo[hidden] { display: none; }
 .gpxtm-trk { display: flex; flex-wrap: wrap; align-items: center; border-left: 4px solid #888; padding: .15em .6em; }
 .gpxtm-titem { padding-right: 1.2em; white-space: nowrap; }
+
+/* Pas de cadre de focus (jaune ou autre, selon le gabarit du site) autour des traces et marqueurs cliqués */
+.gpxtm-map .leaflet-interactive:focus,
+.gpxtm-map path:focus,
+.gpxtm-map svg:focus,
+.gpxtm-map .leaflet-marker-icon:focus,
+.gpxtm-map .leaflet-pane:focus { outline: none !important; box-shadow: none !important; }

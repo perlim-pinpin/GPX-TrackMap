@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 2.14.2 (2026-12)
+### Ajouts
+- Carte : plus de cadre de focus (jaune dans certains gabarits, notamment avec Chrome) autour des traces et des marqueurs après un clic.
+
 ## 2.14.1 (2026-12)
 ### Ajouts
 - Onglet Serveurs : les variables des fonds de carte (fichier.gpx:Style, mapstyle, maps, Showmaptypecontroll) sont de nouveau affichées en bas de l’onglet, avec leur signification et leurs valeurs ; elles forment aussi la catégorie « Serveurs » de l’onglet Variables et ne sont plus dans la catégorie « Carte ».
