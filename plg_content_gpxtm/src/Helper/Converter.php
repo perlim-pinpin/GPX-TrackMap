@@ -680,6 +680,7 @@ final class Converter
 		try {
 			$db = new \PDO('sqlite:' . $path, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
 			$db->exec('PRAGMA query_only = 1');
+			$db->exec('PRAGMA trusted_schema = 0'); // un fichier envoyé n'est pas fiable : pas de fonctions ni de déclencheurs de son schéma
 			$cols = $db->query('SELECT table_name, column_name FROM gpkg_geometry_columns')->fetchAll(\PDO::FETCH_NUM);
 
 			foreach ($cols as [$table, $geomCol]) {

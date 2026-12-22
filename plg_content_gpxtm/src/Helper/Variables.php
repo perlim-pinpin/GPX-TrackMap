@@ -43,12 +43,12 @@ final class Variables
 
 	// Variables du moteur JavaScript du plugin (les autres variables du catalogue ne sont pas utilisées par ce moteur)
 	private const SUPPORTED = [
-		'scrollwheelzoom', 'showmaptypecontroll', 'fullscreenbutton', 'currentlocationbutton',
+		'scrollwheelzoom', 'overlay', 'wpcluster', 'zoom', 'maxzoom', 'minzoom', 'showmaptypecontroll', 'fullscreenbutton', 'currentlocationbutton', 'replay', 'replayduration', 'replayauto', 'replayspeed', 'esttime', 'estspeed', 'estclimb', 'printbutton', 'printqr', 'printurl', 'printtitle',
 		'legende', 'legende_bas', 'legende_info', 'legende_trk', 'legende_rte', 'legende_wpt',
 		'trackover', 'trackclick', 'shtrname', 'shtrcmt', 'shtrdesc', 'shtrx', 'shtrt', 'shtrtwob', 'shtrh', 'shtrrr', 'shtrsavg', 'shtrs', 'shtrv', 'shtrpace',
 		'shtrhr', 'shtrcad', 'shtratemp', 'shtrlatlon', 'shtrtges', 'shtrtgeswob', 'shtrvmitt', 'shtrvmittwob', 'shtrvmittpace', 'shtrvmittpacewob',
 		'shwpname', 'shwptooltip', 'shwplabel', 'shwpcmt', 'shwpdesc', 'shwptime', 'shwplatlon',
-		'arrowtrack', 'arrowtrackcol', 'arrowsymbol', 'arrowspace', 'minspeed', 'smoothele', 'smoothslope', 'smoothspeed', 'tcols', 'twidth', 'topac', 'trcolmod', 'trcolgraph', 'gintensity', 'trackwpt', 'trackwptname', 'shtrstart', 'shtrziel', 'rcols', 'rwidth', 'ropac',
+		'arrowtrack', 'arrowtrackcol', 'arrowsymbol', 'arrowspace', 'minspeed', 'smoothele', 'smoothslope', 'smoothspeed', 'chartselect', 'tcols', 'twidth', 'topac', 'trcolmod', 'tcasing', 'trcolgraph', 'gintensity', 'trackwpt', 'trackwptname', 'shtrstart', 'shtrziel', 'rcols', 'rwidth', 'ropac',
 		'defaulticon', 'gpxtracks', 'gpxrouten', 'gpxwegpunkte', 'bildpfad', 'gpxpfad', 'groesseminibild',
 	];
 
@@ -59,14 +59,14 @@ final class Variables
 		$out = [];
 
 		foreach (self::allSections() as $n => $section) {
-			if ($tab !== null && ($section['tab'] ?? 'variables') !== $tab) {
+			if ($tab !== null && ($section['part'] ?? $section['tab'] ?? 'variables') !== $tab) {
 				continue;
 			}
 
 			$rows = array_values(array_filter($section['rows'], static fn ($row) => $row[0] !== 'js' || \in_array(strtolower($row[1]), self::SUPPORTED, true)));
 
 			if ($rows) {
-				$out[] = ['title' => $section['title'], 'desc' => $section['desc'] ?? '', 'rows' => $rows, 'n' => $n, 'tab' => $section['tab'] ?? 'variables'];
+				$out[] = ['title' => $section['title'], 'desc' => $section['desc'] ?? '', 'rows' => $rows, 'n' => $n, 'tab' => $section['tab'] ?? 'variables', 'red' => !empty($section['red'])];
 			}
 		}
 
@@ -87,7 +87,6 @@ final class Variables
 					['js', 'Linktarget', 'str', '""', 'Ouverture des liens : "" = fenêtre actuelle, "popup" = fenêtre popup, autre texte = nouvelle fenêtre ou nouvel onglet (le texte est utilisé comme attribut target)', ['""', '"popup"', '"nom_de_cible"'], null],
 					['js', 'Popup_Pars', 'str', '"width=900,height=790,screenX=970,screenY=0,status=yes,scrollbars=yes"', 'Paramètres de la fenêtre popup (avec Linktarget="popup")', null, null],
 					['js', 'Dateitrenner', 'str', '","', 'Caractère qui sépare plusieurs noms de fichiers GPX', null, null],
-					['js', 'Maxzoomemove', 'num', '30', 'Niveau de zoom lors du déplacement du marqueur sur la carte (1 à 30 ; 30 = désactivé)', null, null],
 					['plg', 'showelevation', 'pbool', null, 'Affiche le graphique du dénivelé (uniquement si le fichier GPX contient les altitudes)', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'showslope', 'pbool', null, 'Affiche le graphique de la pente (uniquement si le fichier GPX contient les altitudes)', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'showspeed', 'pbool', null, 'Affiche le graphique de la vitesse (uniquement si le fichier GPX contient les heures)', null, 'valeur par défaut : réglage de l’administration'],
@@ -99,8 +98,6 @@ final class Variables
 				'rows'  => [
 					['plg', 'tmpl', 'pstr', null, 'Fichier modèle (template) utilisé par défaut, situé dans le dossier tmpl du plugin', null, 'tmpl0.html à tmpl5.html, tmpl-complet.html'],
 					['plg', 'ctmpl', 'pstr', null, 'Fichier modèle utilisé pour cette carte uniquement', null, 'ex. ctmpl=tmpl1.html'],
-					['plg', 'map_width', 'pstr', null, 'Largeur de la carte (remplace %MAPWIDTH%)', null, 'ex. 100% ou 600px'],
-					['plg', 'map_height', 'pstr', null, 'Hauteur de la carte (remplace %MAPHEIGHT%)', null, 'ex. 400px'],
 					['plg', 'hpmap_width', 'pstr', null, 'Largeur des graphiques (remplace %MAP_HP_WIDTH%)', null, 'ex. 100% ou 600px'],
 					['plg', 'hpmap_height', 'pstr', null, 'Hauteur des graphiques (remplace %MAP_HP_HEIGHT%)', null, 'ex. 150px'],
 					['plg', 'spmap_width', 'pstr', null, 'Largeur du graphique de la pente (remplace %MAP_SP_WIDTH%)', null, 'ex. 100% ou 600px'],
@@ -139,15 +136,22 @@ final class Variables
 				'title' => 'Affichage de la carte',
 				'tab'   => 'map',
 				'rows'  => [
-					['plg', 'recenter', 'pbool', null, 'Affiche sur la carte un bouton qui recentre la vue sur l’ensemble du GPX', null, 'valeur par défaut : réglage de l’administration'],
-					['js', 'Scrollwheelzoom', 'bool', 'true', 'Active ou désactive le zoom avec la molette de la souris', null, null],
+					['plg', 'map_width', 'pstr', null, 'Largeur de la carte (remplace %MAPWIDTH%)', null, 'ex. 100% ou 600px'],
+					['plg', 'map_height', 'pstr', null, 'Hauteur de la carte (remplace %MAPHEIGHT%)', null, 'ex. 400px'],
 					['js', 'Fullscreenbutton', 'bool', 'false', 'Affiche en haut à droite de la carte un bouton plein écran', null, null],
 					['js', 'Currentlocationbutton', 'bool', 'false', 'Affiche un bouton pour afficher la position actuelle et la direction du mouvement', null, null],
+					['js', 'Shtrstart', 'bool', 'false', 'Marque le début de la trace', null, null],
+					['js', 'Shtrziel', 'bool', 'false', 'Marque la fin de la trace', null, null],
+					['plg', 'recenter', 'pbool', null, 'Affiche sur la carte un bouton qui recentre la vue sur l’ensemble du GPX', null, 'valeur par défaut : réglage de l’administration'],
+					['js', 'Scrollwheelzoom', 'bool', 'true', 'Active ou désactive le zoom avec la molette de la souris', null, 'valeur par défaut : réglage de l’administration'],
+					['js', 'Zoom', 'num', '0', 'Niveau de zoom de départ de la carte (1 à 19 ; 0 = la vue s’ajuste à la trace). La vue est centrée sur le point donné dans la balise (latitude,longitude,rayon) ou, à défaut, sur la trace ; le bouton Recentrer ramène à tout le GPX', null, 'ex. Zoom=14'],
+					['js', 'Maxzoom', 'num', '0', 'Niveau de zoom maximal que le visiteur peut atteindre (0 = limite du fond de carte)', null, 'ex. Maxzoom=16'],
+					['js', 'Minzoom', 'num', '0', 'Niveau de zoom minimal que le visiteur peut atteindre (0 = limite du fond de carte)', null, 'ex. Minzoom=8'],
 				],
 			],
 			[
 				'title' => 'Légende au-dessus de la carte',
-				'desc'  => 'Barre d’informations affichée au-dessus de la carte, une ligne par trace : choisissez les éléments à montrer (nom, distance, dénivelé, altitudes, pente, durées, vitesses…).',
+				'desc'  => 'Barre d’informations affichée au-dessus de la carte, une ligne par trace : choisissez les éléments à montrer (nom, distance, dénivelé, altitudes, pente, durées, vitesses…). Sans heures dans le fichier, <code>Esttime=1</code> ajoute une tuile « Durée estimée ≈ … ».',
 				'tab'   => 'legends',
 				'rows'  => [
 					['plg', 'showtrackinfo', 'pbool', null, 'Affiche au-dessus de la carte les informations de chaque trace : distance, dénivelés, altitudes, pente, durées, vitesses… Avec tmpl-complet l’option de l’administration suffit ; avec un autre modèle, écrire showtrackinfo=1 dans la balise', null, 'valeur par défaut : réglage de l’administration'],
@@ -160,7 +164,7 @@ final class Variables
 					['plg', 'bar_slope', 'pbool', null, 'Au-dessus de la carte : pente minimale et maximale', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_slopeavg', 'pbool', null, 'Au-dessus de la carte : pente moyenne en montée et en descente', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_date', 'pbool', null, 'Au-dessus de la carte : date du trajet', null, 'valeur par défaut : réglage de l’administration'],
-					['plg', 'bar_time', 'pbool', null, 'Au-dessus de la carte : durée totale', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'bar_time', 'pbool', null, 'Au-dessus de la carte : durée totale d’après les heures du fichier (sans heures : durée estimée avec Esttime=1)', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_moving', 'pbool', null, 'Au-dessus de la carte : durée en mouvement', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_speed', 'pbool', null, 'Au-dessus de la carte : vitesse moyenne', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'bar_speedmov', 'pbool', null, 'Au-dessus de la carte : vitesse moyenne en mouvement', null, 'valeur par défaut : réglage de l’administration'],
@@ -264,7 +268,7 @@ final class Variables
 					['js', 'Gpxtracks', 'bool', 'true', 'Charge les traces du fichier GPX', null, null],
 					['js', 'Gpxpfad', 'str', '""', 'Chemin du dossier des fichiers GPX (déjà renseigné par le plugin)', null, null],
 					['plg', 'gpxpath', 'pstr', null, 'Dossier des fichiers GPX, dans le dossier images du site', null, 'valeur par défaut : réglage de l’administration'],
-					['plg', 'downloadgpx', 'pbool', null, 'Affiche le bouton de téléchargement du fichier GPX', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'downloadgpx', 'pbool', null, 'Affiche au-dessus de la carte le bouton de téléchargement du fichier GPX (le premier fichier de la balise) ; l’avertissement sur les modifications éventuelles, réglé dans l’administration, ne s’affiche qu’avec ce bouton', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'downloadtext', 'pstr', null, 'Texte du bouton de téléchargement', null, 'vide = texte par défaut de la langue'],
 					['plg', 'downloadcolor', 'pstr', null, 'Couleur du bouton de téléchargement', null, 'code #rrggbb ; valeur par défaut : réglage de l’administration'],
 					['js', 'Tracks_verbinden', 'bool', 'false', 'Relie les traces dans le graphique (axe de distance ou de temps continu)', null, null],
@@ -301,12 +305,11 @@ final class Variables
 					['js', 'Twidth', 'num', '2', 'Épaisseur de la ligne des traces', null, null],
 					['js', 'Topac', 'num', '0.8', 'Opacité de la couleur des traces (0 à 1)', null, null],
 					['js', 'Trcolmod', 'str', '""', 'Colore la trace selon l’altitude (h), la pente (s), la vitesse (v), la cadence (cad), la fréquence cardiaque (hr) ou la température (atemp)', ['""', '"h"', '"s"', '"v"', '"hr"', '"cad"', '"atemp"'], null],
+					['js', 'Tcasing', 'str', '"#ffffff"', 'Contour de la trace colorée (avec Trcolmod) : couleur du contour, un peu plus large que la trace pour qu’elle ressorte sur tous les fonds de carte ; none = sans contour', ['"#ffffff"', '"#000000"', '"none"'], null],
 					['js', 'Arrowtrack', 'bool', 'false', 'Affiche sur la trace une flèche qui indique le sens du déplacement', null, null],
 					['js', 'Arrowtrackcol', 'str', '""', 'Couleur de la flèche ; si vide, la couleur de la trace est utilisée', null, null],
 					['js', 'Arrowspace', 'num', '220', 'Distance entre deux flèches de direction, en pixels de l’écran (60 à 1000)', null, null],
 					['js', 'Arrowsymbol', 'str', '"➤"', 'Symbole de la flèche, pour les traces et les routes', null, null],
-					['js', 'Shtrstart', 'bool', 'false', 'Marque le début de la trace', null, null],
-					['js', 'Shtrziel', 'bool', 'false', 'Marque la fin de la trace', null, null],
 					['js', 'Trackmarker', 'mixed', '""', 'Distance en km entre les marqueurs placés sur la trace ; vide = aucun marqueur (osm uniquement)', null, null],
 				],
 			],
@@ -320,11 +323,12 @@ final class Variables
 			],
 			[
 				'title' => 'Waypoints',
+				'desc'  => 'Le regroupement des waypoints proches sous une icône numérotée se règle dans l’onglet Waypoints (Wpcluster).',
 				'tab'   => 'waypoints',
 				'rows'  => [
 					['js', 'Gpxwegpunkte', 'bool', 'true', 'Charge les waypoints du fichier GPX', null, null],
 					['js', 'Shwpshadow', 'bool', 'true', 'Affiche les icônes des waypoints avec une ombre', null, null],
-					['js', 'Wpcluster', 'bool', 'false', 'Regroupe en cluster les waypoints trop proches les uns des autres', null, null],
+					['js', 'Wpcluster', 'bool', 'false', 'Regroupe sous une icône numérotée les waypoints trop proches pour être distingués ; un clic zoome sur eux (liste à l’échelle maximale), et le regroupement se refait à chaque zoom', null, 'ex. Wpcluster=1'],
 					['js', 'Defaulticon', 'str', '""', 'Icône affichée quand le fichier GPX n’en précise aucune ou une icône inconnue ; la liste des icônes est dans l’onglet Waypoint', null, null],
 				],
 			],
@@ -336,6 +340,10 @@ final class Variables
 					['plg', 'imgwidth', 'pstr', null, 'Largeur de chaque photo sous la carte : 50% (2 par ligne), 33% (3 par ligne), 25% (4 par ligne), 300px…', null, 'valeur par défaut : 50%'],
 					['plg', 'imgheight', 'pstr', null, 'Hauteur de chaque photo (ex. 200px) : les photos sont alors recadrées à cette hauteur ; vide = hauteur automatique', null, 'valeur par défaut : vide (automatique)'],
 					['plg', 'geoimg', 'pbool', null, 'Affiche sur la carte les photos contenant des coordonnées GPS', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'photomap', 'pbool', null, 'Carte de photos sans fichier GPX : le contenu de la balise est un dossier de photos (dans le dossier des photos) ; les photos qui ont des coordonnées GPS sont placées sur la carte', null, 'valeur par défaut : non ; ex. photomap=1'],
+					['plg', 'photomatch', 'pbool', null, 'Place sur la carte les photos sans GPS d’après leur heure de prise de vue, comparée à l’heure des points de la trace (nécessite geoimg=1 et une trace avec des heures sur les points ; la durée estimée Esttime ne sert pas à cela)', null, 'valeur par défaut : réglage de l’administration (0)'],
+					['plg', 'photooffset', 'pstr', null, 'Décalage de l’horloge de l’appareil par rapport à l’heure UTC, en heures (2, +2, -5.5). Vide : décalage enregistré par l’appareil, sinon fuseau horaire du site Joomla', null, 'valeur par défaut : vide (automatique)'],
+					['plg', 'photomaxgap', 'pstr', null, 'Écart maximal, en minutes, entre la photo et le début ou la fin de la trace ; au-delà, la photo n’est pas placée', null, 'valeur par défaut : 30'],
 					['plg', 'gpximagepath', 'pstr', null, 'Dossier des photos, dans le dossier images du site', null, 'valeur par défaut : réglage de l’administration'],
 					['js', 'Bildpfad', 'str', '""', 'Chemin du dossier des images (déjà renseigné par le plugin)', null, null],
 					['js', 'Groesseminibild', 'num', '60', 'Taille en pixels de l’aperçu des waypoints image (149 au maximum)', null, null],
@@ -344,6 +352,7 @@ final class Variables
 			],
 			[
 				'title' => 'Routes : paramètres spécifiques',
+				'desc'  => 'Les graphiques, les données du parcours et la durée estimée ne concernent que les traces ; l’animation fonctionne aussi sur un fichier qui ne contient que des routes.',
 				'tab'   => 'routes',
 				'rows'  => [
 					['js', 'Gpxrouten', 'bool', 'true', 'Charge les routes du fichier GPX', null, null],
@@ -392,7 +401,7 @@ final class Variables
 				'rows'  => [
 					['plg', 'sigplus', 'pbool', null, 'Affiche les photos sous la carte avec la galerie du plugin SIG-Plus (s’il est installé et activé) ; sinon l’affichage habituel est conservé', null, 'valeur par défaut : réglage de l’administration (non)'],
 					['plg', 'sigplus_folder', 'pstr', null, 'Dossier des photos, dans le dossier images du site (par exemple randonnees/2026-12-06) ; vide = dossier portant le nom du fichier GPX', null, 'valeur par défaut : vide (automatique)'],
-					['plg', 'sigplus_params', 'pstr', null, 'Variables de la balise {gallery} de SIG-Plus, séparées par des espaces (par exemple layout=fixed width=200 lightbox=boxplusx)', null, 'valeur par défaut : vide (réglages de SIG-Plus)'],
+					['plg', 'sigplus_params', 'pstr', null, 'Variables de la balise {gallery} de SIG-Plus, séparées par des espaces (par exemple layout=fixed preview_width=200 lightbox=boxplusx ; exemples : maxcount=1 (une seule miniature), trigger_text=Photos (lien texte, un seul mot))', null, 'valeur par défaut : vide (réglages de SIG-Plus)'],
 					['plg', 'sigplus_loop', 'pbool', null, 'Les images de la galerie SIG-Plus défilent en boucle (la première suit la dernière) ; 0 : le défilement s’arrête à la première et à la dernière image', null, 'valeur par défaut : réglage de l’administration (oui)'],
 				],
 			],
@@ -407,17 +416,126 @@ final class Variables
 			],
 			[
 				'title' => 'Serveurs de cartes',
-				'desc'  => 'Fonds de carte (serveurs) proposés sur la carte : carte affichée au départ, cartes du sélecteur et calque superposé. Ces variables se règlent aussi dans cet onglet.',
+				'desc'  => 'Fonds de carte (serveurs) proposés sur la carte : carte affichée au départ, cartes du sélecteur et calque superposé. Ces variables se règlent aussi dans cet onglet. La feuille « Imprimer / PDF » reprend le fond de carte choisi (mêmes serveurs et mêmes licences) ; son QR code est calculé dans le navigateur.',
 				'tab'   => 'mapcontrols',
 				'rows'  => [
-					['syn', 'fichier.gpx:Style', '', null, 'Type de carte, indiqué après le nom du fichier, par exemple {gpxtrackmap}trace.gpx:OSM{/gpxtrackmap}. Les noms s’écrivent sans tenir compte des majuscules. IGN_… : cartes de la France ; Open_Sea, Hiking et Cycling : calques à utiliser avec la variable Overlay', ['Satellit', 'OSM', 'OSMDE', 'Open_Topo', 'TopPlusOpen', 'IGN_Satellite', 'IGN_Plan', 'No_Map', 'Open_Sea', 'Hiking', 'Cycling'], null],
-					['plg', 'mapstyle', 'pstr', null, 'Carte affichée par défaut : numéro ou nom. 0 = Satellit, 1 = OSM, 2 = OSMDE, 3 = Open Topo, 4 = TopPlusOpen, 5 = IGN Satellite, 6 = IGN Plan, 7 = Pas de carte', null, 'valeur par défaut : réglage de l’administration'],
-					['plg', 'maps', 'pstr', null, 'Cartes proposées dans le sélecteur de cartes : numéros ou noms séparés par des virgules. Les numéros 0 à 7 sont les cartes de la variable mapstyle, 8 = Open Sea, 9 = Hiking, 10 = Cycling (calques) ; vide = toutes', null, 'ex. maps=0,1,3,8 ; valeur par défaut : réglage de l’administration'],
-					['js', 'Maptype', 'str', '""', 'Carte affichée (une des valeurs de fichier.gpx:Style ci-dessus)', null, null],
-					['js', 'Overlay', 'str', '""', 'Calque superposé à la carte (une des valeurs de fichier.gpx:Style ci-dessus) ; vide = aucun calque', null, null],
-					['js', 'Defaultmaptype', 'str', '"OSMDE"', 'Carte affichée quand aucune n’est précisée (une des valeurs de fichier.gpx:Style ci-dessus)', null, null],
+					['syn', 'fichier.gpx:Style', '', null, 'Type de carte, indiqué après le nom du fichier, par exemple {gpxtrackmap}trace.gpx:OSM{/gpxtrackmap}. Les noms s’écrivent sans tenir compte des majuscules. IGN_… : cartes de la France ; Open_Sea, Hiking et Cycling : calques à utiliser avec la variable Overlay', ['Satellit', 'OSM', 'Open_Topo', 'TopPlusOpen', 'IGN_Satellite', 'IGN_Plan', 'No_Map', 'Open_Sea', 'Hiking', 'Cycling'], null],
+					['plg', 'mapstyle', 'pstr', null, 'Carte affichée par défaut : numéro ou nom. 0 = Satellit, 1 = OSM, 2 = Open Topo, 3 = TopPlusOpen, 4 = IGN Satellite, 5 = IGN Plan, 6 = Pas de carte', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'maps', 'pstr', null, 'Cartes proposées dans le sélecteur de cartes : numéros ou noms séparés par des virgules. Les numéros 0 à 6 sont les cartes de la variable mapstyle, 7 = Open Sea, 8 = Hiking, 9 = Cycling (calques) ; vide = toutes', null, 'ex. maps=0,1,2,7 ; valeur par défaut : réglage de l’administration'],
+					['js', 'Overlay', 'str', '""', 'Calque affiché au départ au-dessus de la carte : Open_Sea, Hiking ou Cycling ; vide = aucun calque (le visiteur peut les cocher dans le sélecteur de cartes)', ['Open_Sea', 'Hiking', 'Cycling'], 'ex. Overlay=Hiking'],
 					['js', 'Show_ign', 'bool', 'true', 'Propose les cartes IGN dans le sélecteur de cartes (France uniquement) ; activé par le plugin', null, null],
 					['js', 'Showmaptypecontroll', 'bool', 'true', 'Affiche le sélecteur de cartes', null, null],
+				],
+			],
+			[
+				'title' => 'Tableau des traces d’un dossier',
+				'desc'  => 'Affiche sous la carte la liste des traces (date, activité, distance, dénivelé, durée, difficulté en couleur et étoiles), triable par colonne et filtrable par nom, activité et difficulté ; les totaux suivent le filtre. Les durées estimées des traces sans heures (<code>Esttime=1</code>) sont précédées de « ≈ ». Exemple : <code>{gpxtrackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1;activity=mtb{/gpxtrackmap}</code>',
+				'tab'   => 'track',
+				'rows'  => [
+					['plg', 'tracktable', 'pbool', null, 'Affiche le tableau des traces sous la carte (1 = oui). Avec le modèle tmpl-dossier.html, il remplace la liste simple', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'exclude', 'pstr', null, 'Fichiers à ne pas afficher dans un dossier (ou une liste) : motifs séparés par « | », avec jokers * et ?, majuscules ou minuscules, extension .gpx facultative. Exemples : <code>exclude=test|brouillon*</code> ou <code>exclude=2026/essai.gpx</code>', null, 'valeur par défaut : aucun fichier exclu'],
+					['plg', 'tablecols', 'pstr', null, 'Colonnes, dans l’ordre voulu : name (nom), date, act (activité), dist (distance), gain (dénivelé), dur (durée), diff (difficulté), gpx (téléchargement)', null, 'valeur par défaut : name,date,act,dist,gain,dur,diff,gpx'],
+					['plg', 'tablesort', 'pstr', null, 'Tri au chargement : none (ordre des fichiers), name, date, dist, gain, dur ou diff ; un clic sur un titre de colonne change le tri', null, 'valeur par défaut : none'],
+					['plg', 'tabledesc', 'pbool', null, 'Tri décroissant au chargement (1 = oui) : par exemple les sorties les plus récentes ou les plus difficiles en premier', null, 'valeur par défaut : 0'],
+					['plg', 'tablefilter', 'pbool', null, 'Affiche la barre de recherche et les listes de filtres (activité, difficulté) au-dessus du tableau (0 = tableau seul)', null, 'valeur par défaut : 1'],
+				],
+			],
+			[
+				'title' => 'Indice de difficulté',
+				'desc'  => 'Calcule un indice de difficulté à partir de la distance, du dénivelé positif et du type d’activité, et l’affiche dans un cadre coloré à côté des données du parcours (six niveaux : jaune très facile, vert facile, bleu moyen, rouge difficile, violet très difficile, noir extrême). Activé avec showdifficulty=1. La même activité sert à la durée estimée (Esttime=1).',
+				'tab'   => 'difficulty',
+				'rows'  => [
+					['plg', 'showdifficulty', 'pbool', null, 'Affiche au-dessus de la carte le cadre « Difficulté » (indice et niveau), à droite des données du parcours ; seul, il occupe toute la largeur', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'activity', 'pstr', null, 'Activité : road (vélo de route), gravel (gravel), mtb (VTT), hike (marche) ou run (course). Avec auto, le plugin lit le type écrit dans le fichier GPX. Sert aussi à la durée estimée (Esttime=1)', null, 'valeurs : auto, road, gravel, mtb, hike, run'],
+					['plg', 'activity_default', 'pstr', null, 'Activité utilisée avec activity=auto quand le type écrit dans le fichier GPX est inconnu (none : aucune, le cadre n’est pas affiché et aucune durée n’est estimée)', null, 'valeurs : none, road, gravel, mtb, hike, run'],
+					['plg', 'diff_road', 'pstr', null, 'Vélo de route : deux coefficients séparés par une virgule, un par kilomètre puis un par mètre de dénivelé positif', null, 'valeur par défaut : 0.425,0.034'],
+					['plg', 'diff_hike', 'pstr', null, 'Marche : deux coefficients séparés par une virgule, un par kilomètre puis un par mètre de dénivelé positif', null, 'valeur par défaut : 1.794,0.073'],
+					['plg', 'diff_curve', 'pstr', null, 'Courbe de conversion de l’effort en indice : deux nombres a,b (indice = a × effort puissance b)', null, 'valeur par défaut : 0.0519,1.858'],
+					['plg', 'diff_gravel', 'pstr', null, 'Multiplicateur de l’effort pour le gravel (chemins roulants), par rapport au vélo de route', null, 'valeur par défaut : 1.15'],
+					['plg', 'diff_mtb', 'pstr', null, 'Multiplicateur de l’effort pour le VTT (chemins et sentiers), par rapport au vélo de route', null, 'valeur par défaut : 1.25'],
+					['plg', 'diff_run', 'pstr', null, 'Multiplicateur de l’effort pour la course à pied, par rapport à la marche', null, 'valeur par défaut : 1'],
+					['plg', 'diff_levels', 'pstr', null, 'Seuils entre les six niveaux (cinq nombres croissants séparés par des virgules) : très facile, facile, moyen, difficile, très difficile, extrême', null, 'valeur par défaut : 35,80,180,250,600'],
+				],
+			],
+			[
+				'title' => 'Liserés : carte, graphiques, données du parcours, difficulté et légendes',
+				'desc'  => 'Entoure la carte, les graphiques, les données du parcours, le cadre Difficulté et les légendes d’un liseré aux coins arrondis, à la couleur de la trace ou à une couleur choisie. Ces variables s’écrivent dans la balise ; leur valeur par défaut se règle dans l’administration (onglet Apparence). La feuille « Imprimer / PDF » reprend les liserés de la carte et des graphiques ; la barre de lecture de l’animation n’en a pas.',
+				'tab'   => 'templates',
+				'part'  => 'frames',
+				'red'   => true,
+				'rows'  => [
+					['plg', 'mapframe', 'pbool', null, 'Entoure la carte d’un liseré (1 = oui, 0 = non)', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'mapframe_color', 'pstr', null, 'Couleur du liseré de la carte ; vide = couleur de la trace', null, 'ex. #3e90c7 ; vide : couleur de la trace'],
+					['plg', 'mapframe_width', 'pstr', null, 'Épaisseur du liseré de la carte, en pixels (0 à 60)', null, 'valeur par défaut : 3'],
+					['plg', 'mapframe_radius', 'pstr', null, 'Rayon des coins arrondis de la carte, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 12'],
+					['plg', 'chartframe', 'pbool', null, 'Entoure chaque graphique affiché d’un liseré (1 = oui, 0 = non)', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'chartframe_color', 'pstr', null, 'Couleur du liseré des graphiques ; vide = couleur de la trace', null, 'ex. #3e90c7 ; vide : couleur de la trace'],
+					['plg', 'chartframe_width', 'pstr', null, 'Épaisseur du liseré des graphiques, en pixels (0 à 60)', null, 'valeur par défaut : 2'],
+					['plg', 'chartframe_radius', 'pstr', null, 'Rayon des coins arrondis des graphiques, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 12'],
+					['plg', 'infoframe', 'pbool', null, 'Entoure les données du parcours d’un liseré, avec fond et ombre (1 = oui) ; 0 = données sans cadre', null, 'valeur par défaut : réglage de l’administration (oui)'],
+					['plg', 'infoframe_color', 'pstr', null, 'Couleur du liseré des données du parcours ; vide = couleur de la trace', null, 'ex. #3e90c7 ; vide : couleur de la trace'],
+					['plg', 'infoframe_width', 'pstr', null, 'Épaisseur du liseré des données du parcours, en pixels (0 à 60)', null, 'valeur par défaut : 2'],
+					['plg', 'infoframe_radius', 'pstr', null, 'Rayon des coins arrondis des données du parcours, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 14'],
+					['plg', 'diffframe', 'pbool', null, 'Entoure le cadre Difficulté d’un liseré (1 = oui) ; 0 = difficulté sans cadre', null, 'valeur par défaut : réglage de l’administration (oui)'],
+					['plg', 'diffframe_color', 'pstr', null, 'Couleur du liseré du cadre Difficulté ; vide = couleur du niveau', null, 'ex. #2e9e4f ; vide : couleur du niveau'],
+					['plg', 'diffframe_width', 'pstr', null, 'Épaisseur du liseré du cadre Difficulté, en pixels (0 à 60)', null, 'valeur par défaut : 2'],
+					['plg', 'diffframe_radius', 'pstr', null, 'Rayon des coins arrondis du cadre Difficulté, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 14'],
+					['plg', 'legendframe', 'pbool', null, 'Entoure la légende au-dessus de la carte d’un liseré (1 = oui, 0 = non)', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'legendframe_color', 'pstr', null, 'Couleur du liseré de la légende au-dessus de la carte ; vide = couleur de la trace', null, 'ex. #3e90c7 ; vide : couleur de la trace'],
+					['plg', 'legendframe_width', 'pstr', null, 'Épaisseur du liseré de la légende au-dessus de la carte, en pixels (0 à 60)', null, 'valeur par défaut : 2'],
+					['plg', 'legendframe_radius', 'pstr', null, 'Rayon des coins arrondis de la légende au-dessus de la carte, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 8'],
+					['plg', 'legendbelowframe', 'pbool', null, 'Entoure la légende au-dessous de la carte d’un liseré (1 = oui, 0 = non)', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'legendbelowframe_color', 'pstr', null, 'Couleur du liseré de la légende au-dessous de la carte ; vide = couleur de la trace', null, 'ex. #3e90c7 ; vide : couleur de la trace'],
+					['plg', 'legendbelowframe_width', 'pstr', null, 'Épaisseur du liseré de la légende au-dessous de la carte, en pixels (0 à 60)', null, 'valeur par défaut : 2'],
+					['plg', 'legendbelowframe_radius', 'pstr', null, 'Rayon des coins arrondis de la légende au-dessous de la carte, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 8'],
+					['plg', 'replayframe', 'pbool', null, 'Entoure la barre de lecture de l’animation (Replay=1) d’un liseré (1 = oui, 0 = non)', null, 'valeur par défaut : réglage de l’administration'],
+					['plg', 'replayframe_color', 'pstr', null, 'Couleur du liseré de la barre de lecture ; vide = couleur de la trace', null, 'ex. #3e90c7 ; vide : couleur de la trace'],
+					['plg', 'replayframe_width', 'pstr', null, 'Épaisseur du liseré de la barre de lecture, en pixels (0 à 60)', null, 'valeur par défaut : 2'],
+					['plg', 'replayframe_radius', 'pstr', null, 'Rayon des coins arrondis de la barre de lecture, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 8'],
+				],
+			],
+			[
+				'title' => 'QR code et impression',
+				'desc'  => 'Un bouton « Imprimer / PDF » sur la carte ouvre, dans un nouvel onglet, une feuille A4 avec le titre, la carte, les données du parcours, les graphiques et un QR code qui rouvre la page sur un téléphone.',
+				'tab'   => 'map',
+				'red'   => true,
+				'rows'  => [
+					['js', 'Printbutton', 'bool', 'false', 'Affiche sur la carte un bouton « Imprimer / PDF » : il ouvre, dans un nouvel onglet, une feuille A4 (titre, carte, données du parcours, graphiques, QR code) à imprimer ou à enregistrer en PDF', null, 'ex. Printbutton=1'],
+					['js', 'Printqr', 'bool', 'true', 'Ajoute à la feuille imprimée un QR code qui ouvre la page sur un téléphone (Printqr=0 pour le retirer)', null, 'ex. Printqr=0'],
+					['js', 'Printurl', 'str', '""', 'Adresse codée dans le QR code ; vide = adresse de la page affichée (sans le #…). Au plus 410 caractères environ', null, 'ex. Printurl=https://www.exemple.fr/sortie'],
+					['js', 'Printtitle', 'str', '""', 'Titre de la feuille imprimée ; vide = nom de la première trace du GPX, sinon titre de la page', null, 'ex. Printtitle=Tour du lac'],
+				],
+			],
+			[
+				'title' => 'Animation du parcours',
+				'desc'  => 'Une barre de lecture sous la carte rejoue la sortie : un point parcourt la trace avec l’altitude, la vitesse et le temps écoulé en direct. Sans heures dans le fichier, <code>Esttime=1</code> fait suivre à la lecture un temps estimé (affiché avec « ≈ »).',
+				'tab'   => 'map',
+				'red'   => true,
+				'rows'  => [
+					['js', 'Replay', 'bool', 'false', 'Animation du parcours : ajoute sous la carte une barre de lecture (lecture / pause, curseur, vitesse) qui rejoue la sortie avec l\'altitude et la vitesse en direct', null, 'ex. Replay=1'],
+					['js', 'Replayauto', 'bool', 'false', 'Départ automatique de la lecture dès que la carte est visible à l\'écran (sans appui sur le bouton)', null, 'ex. Replayauto=1'],
+					['js', 'Replayspeed', 'num', '1', 'Vitesse de lecture au départ : 0.5, 1, 2, 4 ou 8 (×0,5 à ×8) ; le visiteur peut la changer avec la liste de la barre. Une autre valeur est ramenée à la plus proche', null, 'ex. Replayspeed=4'],
+					['js', 'Replayduration', 'num', '60', 'Durée de la lecture complète, en secondes, à la vitesse ×1 (de 5 à 600)', null, 'ex. Replayduration=30'],
+				],
+			],
+			[
+				'title' => 'Durée estimée',
+				'desc'  => 'Pour les traces sans horodatage (GPX dessiné à la main, KML), le plugin estime la durée d\'après la distance, le dénivelé et l\'activité, et l\'affiche avec « ≈ » dans les données du parcours, l\'animation et le tableau des traces. La durée s\’affiche dans le bloc de données (<code>Showtrackinfo=1</code>).',
+				'tab'   => 'map',
+				'red'   => true,
+				'rows'  => [
+					['js', 'Esttime', 'bool', 'false', 'Durée estimée des traces sans horodatage (GPX dessiné à la main, KML), d\'après la distance, le dénivelé et l\'activité (Activity=hike, run, road, gravel ou mtb) ; affichée avec « ≈ ». Sans activité connue, aucune estimation', null, 'ex. Esttime=1;Activity=hike;Showtrackinfo=1'],
+					['js', 'Estspeed', 'num', '0', 'Vitesse à plat utilisée pour l\'estimation, en km/h ; 0 = vitesse de l\'activité (marche 4, course 10, vélo de route 22, gravel 18, VTT 14)', null, 'ex. Estspeed=20'],
+					['js', 'Estclimb', 'num', '0', 'Vitesse de montée utilisée pour l\'estimation, en mètres de dénivelé positif par heure ; 0 = valeur de l\'activité (marche 300, course 1800, vélo de route 1300, gravel 800, VTT 450)', null, 'ex. Estclimb=600'],
+				],
+			],
+			[
+				'title' => 'Sélection d’un tronçon',
+				'desc'  => 'On tire sur un graphique pour obtenir la distance, le dénivelé et la pente moyenne du tronçon, surligné sur la carte. Fonctionne aussi sans heures dans le fichier (sans la courbe de vitesse).',
+				'tab'   => 'charts',
+				'red'   => true,
+				'rows'  => [
+					['js', 'Chartselect', 'bool', 'false', 'Sélection d\'un tronçon : on tire sur un graphique pour obtenir la distance, le dénivelé et la pente moyenne du tronçon, surligné sur la carte (un clic efface). Chartselect=1 pour l\'activer (désactivée par défaut)', null, 'ex. Chartselect=1'],
 				],
 			],
 		];
@@ -432,7 +550,7 @@ final class Variables
 		// Réglages dont le nom diffère de celui de la variable
 		$hints = [
 			'phpFullscreenbutton' => 'Fullscreenbutton', 'usenavigator' => 'Currentlocationbutton', 'showstart' => 'Shtrstart',
-			'showfinish' => 'Shtrziel', 'phpLegende' => 'Legende', 'trackwidth' => 'Twidth', 'gpxpath' => 'Gpxpfad',
+			'showfinish' => 'Shtrziel', 'scrollwheelzoom' => 'Scrollwheelzoom', 'phpLegende' => 'Legende', 'trackwidth' => 'Twidth', 'gpxpath' => 'Gpxpfad',
 			'gpximagepath' => 'Bildpfad', 'tmpl' => 'Template',
 		];
 
@@ -445,8 +563,9 @@ final class Variables
 				}
 			}
 		}
-		foreach (['downloadgpx', 'downloadtext', 'downloadcolor', 'difcolors', 'profilecolor', 'satprofile', 'showelevation', 'showslope', 'showspeed',
-			'showcombined', 'combcurves', 'eleloop', 'eleign', 'smoothele', 'smoothslope', 'smoothspeed', 'showimages', 'geoimg', 'recenter', 'mapstyle', 'maps', 'map_width', 'map_height', 'cmap_width', 'cmap_height', 'showtrackinfo', 'showclickalt'] as $name) {
+		foreach (['printbutton', 'printqr', 'printurl', 'printtitle', 'replay', 'replayduration', 'replayauto', 'replayspeed', 'esttime', 'estspeed', 'estclimb', 'chartselect', 'wpcluster', 'downloadgpx', 'downloadtext', 'downloadcolor', 'difcolors', 'profilecolor', 'satprofile', 'showelevation', 'showslope', 'showspeed',
+			'showcombined', 'combcurves', 'eleloop', 'eleign', 'smoothele', 'smoothslope', 'smoothspeed', 'showimages', 'geoimg', 'recenter', 'mapstyle', 'maps', 'map_width', 'map_height', 'cmap_width', 'cmap_height', 'showtrackinfo', 'showclickalt',
+			'imgwidth', 'imgheight', 'sigplus', 'sigplus_folder', 'sigplus_params', 'sigplus_loop'] as $name) {
 			$hints[$name] ??= $known[$name] ?? $name;
 		}
 
@@ -471,6 +590,32 @@ final class Variables
 			$hints[$name] = $known[$name] ?? $name;
 		}
 
+		// Difficulté, liserés de la carte et des graphiques : le réglage porte le nom de la variable
+		foreach (self::redHints() as $name) {
+			$hints[$name] = $name;
+		}
+
+		// Variables du moteur JavaScript affichées en rouge : même écriture que dans les tableaux (Printbutton, Replay…)
+		foreach (['printbutton', 'printqr', 'printurl', 'printtitle', 'replay', 'replayduration', 'replayauto', 'replayspeed', 'esttime', 'estspeed', 'estclimb', 'chartselect', 'wpcluster'] as $name) {
+			$hints[$name] = $known[$name] ?? $name;
+		}
+
 		return $hints;
+	}
+
+	/**
+	 * Réglages dont le nom de variable est affiché en rouge sous le réglage (onglets Difficulté et Apparence).
+	 */
+	public static function redHints(): array
+	{
+		return [
+			'printbutton', 'printqr', 'printurl', 'printtitle', 'replay', 'replayduration', 'replayauto', 'replayspeed', 'esttime', 'estspeed', 'estclimb', 'chartselect', 'wpcluster',
+			'exclude', 'photomatch', 'photooffset', 'photomaxgap', 'tracktable', 'tablecols', 'tablesort', 'tabledesc', 'tablefilter', 'showdifficulty', 'activity', 'activity_default', 'diff_road', 'diff_hike', 'diff_curve', 'diff_gravel', 'diff_mtb', 'diff_run', 'diff_levels',
+			'mapframe', 'mapframe_color', 'mapframe_width', 'mapframe_radius', 'chartframe', 'chartframe_color', 'chartframe_width', 'chartframe_radius',
+			'infoframe', 'infoframe_color', 'infoframe_width', 'infoframe_radius', 'diffframe', 'diffframe_color', 'diffframe_width', 'diffframe_radius',
+			'legendframe', 'legendframe_color', 'legendframe_width', 'legendframe_radius',
+			'legendbelowframe', 'legendbelowframe_color', 'legendbelowframe_width', 'legendbelowframe_radius',
+			'replayframe', 'replayframe_color', 'replayframe_width', 'replayframe_radius',
+		];
 	}
 }

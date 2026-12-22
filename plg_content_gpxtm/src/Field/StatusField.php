@@ -39,7 +39,7 @@ class StatusField extends FormField
 	private static function xmlVersion(string $file): string
 	{
 		if (is_file($file)) {
-			$xml = @simplexml_load_file($file);
+			$xml = @simplexml_load_file($file, 'SimpleXMLElement', LIBXML_NONET);
 			if ($xml !== false && isset($xml->version)) {
 				return (string) $xml->version;
 			}
@@ -71,6 +71,19 @@ class StatusField extends FormField
 		}
 
 		return $html . '</tbody></table>';
+	}
+
+	// Version du moteur JavaScript lue dans le fichier (constante JS_VERSION), ou « ? »
+	private static function jsVersion(string $file): string
+	{
+		if (is_file($file)) {
+			$head = (string) @file_get_contents($file, false, null, 0, 4000);
+			if (preg_match("/JS_VERSION\\s*=\\s*'([0-9.]+)'/", $head, $m)) {
+				return $m[1];
+			}
+		}
+
+		return '?';
 	}
 
 	protected function getInput(): string
@@ -109,27 +122,70 @@ class StatusField extends FormField
 		// Où PHP écrit réellement : dossier du site sur le serveur, chemin complet du dossier des altitudes et fichiers déjà créés
 		$dirs[] = [Text::_('GPXTM_ST_SITEROOT'), '<code>' . self::e(JPATH_ROOT) . '</code>', null];
 		$dirs[] = [Text::_('GPXTM_ST_IGNPATH'), '<code>' . self::e($ignDir) . '</code>', null];
-		$found  = [];
+		// Fichiers d'altitudes déjà créés : total réel (sans limite d'affichage), avec ou sans fichier GPX d'origine, par sous-dossier
+		$total = 0;
+		$withSource = 0;
+		$bytes = 0;
+		$perFolder = [];
+		$recent = [];
+		$orphanList = [];
+		$limited = false;
 
 		if (is_dir($ignDir)) {
 			try {
 				$it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($ignDir, \FilesystemIterator::SKIP_DOTS));
 
 				foreach ($it as $file) {
-					if ($file->isFile() && str_ends_with($file->getFilename(), '.ign.json')) {
-						$found[] = ltrim(str_replace('\\', '/', substr($file->getPathname(), \strlen($ignDir))), '/');
-
-						if (\count($found) >= 50) {
-							break;
-						}
+					if (!$file->isFile() || !str_ends_with($file->getFilename(), '.ign.json')) {
+						continue;
 					}
+
+					if (++$total > 100000) {
+						$limited = true;
+						break;
+					}
+
+					$rel    = ltrim(str_replace('\\', '/', substr($file->getPathname(), \strlen($ignDir))), '/');
+					$source = substr($rel, 0, -\strlen('.ign.json'));
+					if (is_file($dir . '/' . $source)) {
+						$withSource++;
+					} elseif (\count($orphanList) < 200) {
+						$orphanList[] = $rel;
+					}
+
+					$bytes += (int) $file->getSize();
+					$folder = str_contains($rel, '/') ? substr($rel, 0, (int) strrpos($rel, '/')) : '/';
+					$perFolder[$folder] = ($perFolder[$folder] ?? 0) + 1;
+					$recent[$rel] = (int) $file->getMTime();
 				}
 			} catch (\Throwable $e) {
 				// dossier illisible : on indique simplement qu'il n'y a rien à lister
 			}
 		}
 
-		$dirs[] = [Text::_('GPXTM_ST_IGNFILES'), $found ? \count($found) . ' <small>(' . self::e(implode(', ', \array_slice($found, 0, 5))) . (\count($found) > 5 ? ' …' : '') . ')</small>' : '0', null];
+		arsort($recent);
+		arsort($perFolder);
+		$size = $bytes >= 1048576 ? number_format($bytes / 1048576, 1, ',', ' ') . ' Mo' : number_format($bytes / 1024, 0, ',', ' ') . ' Ko';
+		$dirs[] = [Text::_('GPXTM_ST_IGNFILES'), $total . ($limited ? '+' : '') . ' <small>(' . self::e($size) . ')</small>', null];
+
+		if ($total > 0) {
+			$orphans = $total - $withSource;
+			$dirs[] = [Text::_('GPXTM_ST_IGN_WITHSRC'), (string) $withSource, null];
+			$dirs[] = [Text::_('GPXTM_ST_IGN_ORPHAN'), (string) $orphans . ($orphans > 0 ? ' <small>(' . self::e(Text::_('GPXTM_ST_IGN_ORPHAN_HINT')) . ')</small>' : ''), $orphans > 0 ? false : true];
+			if ($orphanList) {
+				sort($orphanList);
+				$dirs[] = [Text::_('GPXTM_ST_IGN_ORPHANLIST'), implode('<br>', array_map(static fn ($f) => '<code>' . self::e($f) . '</code>', $orphanList)) . ($orphans > \count($orphanList) ? '<br>…' : ''), null];
+			}
+
+			$list = [];
+
+			foreach ($perFolder as $folder => $count) {
+				$list[] = '<code>' . self::e((string) $folder) . '</code> : ' . $count;
+			}
+
+			$dirs[] = [Text::_('GPXTM_ST_IGN_BYFOLDER'), implode('<br>', $list), null];
+			$dirs[] = [Text::_('GPXTM_ST_IGN_RECENT'), implode('<br>', array_map(static fn ($f) => '<code>' . self::e($f) . '</code>', \array_slice(array_keys($recent), 0, 5))), null];
+		}
 
 		// SIG-Plus (facultatif)
 		$installed = is_dir(JPATH_PLUGINS . '/content/sigplus');
@@ -153,11 +209,42 @@ class StatusField extends FormField
 
 		$note = '<div class="alert alert-info mt-3" style="max-width:52rem">' . Text::_($enabled ? 'GPXTM_ST_SP_NOTE_OK' : 'GPXTM_ST_SP_NOTE_NO') . '</div>';
 
+		// Fichiers du moteur (carte, graphiques, QR code, icônes, styles) et version du moteur JavaScript
+		$engine = [];
+		$plgVersion = self::xmlVersion($plgDir . '/gpxtm.xml');
+		$jsVersion  = self::jsVersion($plgDir . '/js/gpxtm.js');
+		$engine[] = [Text::_('GPXTM_ST_ENGINE_JS'), self::e($jsVersion), $jsVersion === $plgVersion];
+		foreach (['js/gpxtm.js', 'js/gpxtm-charts.js', 'js/gpxtm-qr.js', 'js/gpxtm-icons.js', 'css/gpxtm-map.css'] as $engineFile) {
+			$engineOk = is_file($plgDir . '/' . $engineFile);
+			$engine[] = ['<code>' . self::e($engineFile) . '</code>', Text::_($engineOk ? 'GPXTM_ST_OK' : 'GPXTM_ST_MISSING'), $engineOk];
+		}
+
+		// Fonctions facultatives : valeurs par défaut du site (une variable dans la balise les remplace pour une carte)
+		$val = fn (string $name, $default = 0) => $this->form->getValue($name, 'params', $default);
+		$onOff = static fn ($v) => Text::_((int) $v === 1 ? 'GPXTM_ST_ENABLED' : 'GPXTM_ST_DISABLED');
+		$features = [];
+		$features[] = [Text::_('GPXTM_ST_F_PRINT') . ' <code>Printbutton</code>', $onOff($val('printbutton', 0)), null];
+		$features[] = [Text::_('GPXTM_ST_F_QR') . ' <code>Printqr</code>', $onOff($val('printqr', 1)), null];
+		$features[] = [Text::_('GPXTM_ST_F_REPLAY') . ' <code>Replay</code>', $onOff($val('replay', 0)), null];
+		$features[] = [Text::_('GPXTM_ST_F_REPLAYAUTO') . ' <code>Replayauto</code>', $onOff($val('replayauto', 0)), null];
+		$features[] = [Text::_('GPXTM_ST_F_REPLAYSPEED') . ' <code>Replayspeed</code>', '&times;' . self::e((string) $val('replayspeed', '1')), null];
+		$features[] = [Text::_('GPXTM_ST_F_REPLAYDUR') . ' <code>Replayduration</code>', self::e((string) $val('replayduration', '60')) . ' s', null];
+		$features[] = [Text::_('GPXTM_ST_F_SELECT') . ' <code>Chartselect</code>', $onOff($val('chartselect', 0)), null];
+		$features[] = [Text::_('GPXTM_ST_F_ESTTIME') . ' <code>Esttime</code>', $onOff($val('esttime', 0)), null];
+		$estSpeed = (float) $val('estspeed', 0);
+		$estClimb = (float) $val('estclimb', 0);
+		$features[] = [Text::_('GPXTM_ST_F_ESTSPEED') . ' <code>Estspeed</code>', $estSpeed > 0 ? self::e((string) $estSpeed) . ' km/h' : Text::_('GPXTM_ST_F_ACTIVITY'), null];
+		$features[] = [Text::_('GPXTM_ST_F_ESTCLIMB') . ' <code>Estclimb</code>', $estClimb > 0 ? self::e((string) $estClimb) . ' m/h' : Text::_('GPXTM_ST_F_ACTIVITY'), null];
+		$featNote = '<div class="alert alert-info mt-3" style="max-width:52rem">' . Text::_('GPXTM_ST_F_NOTE') . '</div>';
+
 		return '<div class="gpxtm-info w-100">'
 			. '<p>' . Text::_('GPXTM_ST_INTRO') . '</p>'
 			. self::table('GPXTM_ST_SEC_GENERAL', $general)
 			. self::table('GPXTM_ST_SEC_FORMATS', $formats)
 			. self::table('GPXTM_ST_SEC_FOLDERS', $dirs)
+			. self::table('GPXTM_ST_SEC_ENGINE', $engine)
+			. self::table('GPXTM_ST_SEC_FEATURES', $features)
+			. $featNote
 			. self::table('GPXTM_ST_SEC_SP', $sp)
 			. $note . '</div>';
 	}

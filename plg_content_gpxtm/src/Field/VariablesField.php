@@ -138,10 +138,11 @@ class VariablesField extends FormField
 			'charts'    => ['GPXTM_PLG_CHARTS', 'Graphiques'],
 			'routes'    => ['GPXTM_PLG_ROUTES', 'Routes'],
 			'legends'   => ['GPXTM_PLG_LEGENDS', 'Légendes'],
+			'difficulty' => ['GPXTM_PLG_DIFFICULTY', 'Difficulté'],
 			'waypoints' => ['GPXTM_PLG_WAYPOINTS', 'Waypoint'],
 			'photos'    => ['GPXTM_PLG_PHOTOS', 'Photos'],
 			'sigplus'   => ['GPXTM_PLG_SIGPLUS', 'SIG-Plus'],
-			'templates' => ['GPXTM_PLG_TEMPLATES', 'Templates'],
+			'templates' => ['GPXTM_PLG_TEMPLATES', 'Apparence'],
 		];
 
 		if ($part === 'variables') {
@@ -159,10 +160,14 @@ class VariablesField extends FormField
 		$plg  = self::e(self::tr('GPXTM_VARS_PLUGIN', '(plugin)'));
 
 		// Dessine un titre de section et son tableau de variables
-		$render = function (array $section, string $tag) use (&$html, $col1, $col2, $col3, $plg): void {
-			$html[] = '<' . $tag . ' class="mt-4 mb-3" style="line-height:1.3;height:auto;overflow:visible;position:static">' . self::e(self::tr('GPXTM_SEC_' . ($section['n'] + 1), $section['title'])) . '</' . $tag . '>';
-			if (!empty($section['desc'])) {
-				$html[] = '<div class="alert alert-info w-100" style="position:static;margin:0 0 1rem;clear:both">' . self::e(self::tr('GPXTM_SECD_' . ($section['n'] + 1), $section['desc'])) . '</div>';
+		$render = function (array $section, string $tag) use (&$html, $col1, $col2, $col3, $plg, $part): void {
+			// Onglets Difficulté et Apparence : le tableau vient sous les réglages, sans titre ni description de section
+			$bare = \in_array($part, ['difficulty', 'frames'], true);
+			if (!$bare || $part === 'frames') {
+				$html[] = '<' . $tag . ' class="mt-4 mb-3" style="line-height:1.3;height:auto;overflow:visible;position:static">' . self::e(self::tr('GPXTM_SEC_' . ($section['n'] + 1), $section['title'])) . '</' . $tag . '>';
+				if (!$bare && !empty($section['desc'])) {
+					$html[] = '<div class="alert alert-info w-100" style="position:static;margin:0 0 1rem;clear:both">' . self::e(self::tr('GPXTM_SECD_' . ($section['n'] + 1), $section['desc'])) . '</div>';
+				}
 			}
 			$html[] = '<table class="table table-striped table-sm">';
 			$html[] = '<thead><tr><th scope="col" style="width:22%">' . $col1 . '</th>'
@@ -176,7 +181,7 @@ class VariablesField extends FormField
 
 				// Le nom de la variable est le même dans toutes les langues, sauf l'exemple de syntaxe fichier.gpx:Style
 				$shown = $kind === 'syn' ? self::tr($keyBase . '_N', $row[1]) : $row[1];
-				$name  = '<code>' . self::e($shown) . '</code>';
+				$name  = ($part === 'difficulty' || $part === 'frames' || !empty($section['red'])) ? '<code style="color:#d62828;font-weight:700">' . self::e($shown) . '</code>' : '<code>' . self::e($shown) . '</code>';
 
 				if ($kind === 'plg') {
 					$name .= '<br><small>' . $plg . '</small>';

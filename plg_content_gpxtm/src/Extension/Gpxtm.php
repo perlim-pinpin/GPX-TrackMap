@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.14.2
+ * @version      2.30.4
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -38,32 +38,36 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	private const GPXTM_TAG_REGEX = '/\{gpxtrackmap.*?\}(.*?)\{\/gpxtrackmap\}/is';
 
 	// Paramètres autorisés côté PHP (en plus des variables du moteur JavaScript, voir Helper/Variables.php)
+	// Carte de photos (photomap=1) : nombre maximal de photos lues par dossier
+	private const PHOTOMAP_MAX = 200;
+
 	private const PLUGIN_VARS = [
-		"showimages","imgwidth","imgheight","eleloop","eleign","sigplus","sigplus_folder","sigplus_params","sigplus_loop","geoimg","downloadgpx","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
+		"showimages","photomap","imgwidth","imgheight","eleloop","eleign","sigplus","sigplus_folder","sigplus_params","sigplus_loop","geoimg","downloadgpx","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
 		"hpmap_height","gpxpath","gpximagepath","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","satprofile","profilecolor",
 		"showslope","showspeed","difcolors","downloadtext","downloadcolor","showcombined","combcurves",
 		"spmap_width","spmap_height","vpmap_width","vpmap_height","cpmap_width","cpmap_height","cmap_width","cmap_height",
-		"cpcolor_h","cpcolor_s","cpcolor_v","cpline_h","cpline_s","cpline_v","colors","color","gcolors","gcolor","showclickalt","showtrackinfo","maps","defaulticon","recenter","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp",
+		"cpcolor_h","cpcolor_s","cpcolor_v","cpline_h","cpline_s","cpline_v","colors","color","gcolors","gcolor","showclickalt","showtrackinfo","mapframe","mapframe_color","mapframe_width","mapframe_radius","chartframe","chartframe_color","chartframe_width","chartframe_radius","legendframe","legendframe_color","legendframe_width","legendframe_radius","legendbelowframe","legendbelowframe_color","legendbelowframe_width","legendbelowframe_radius","replayframe","replayframe_color","replayframe_width","replayframe_radius","diffframe","infoframe","infoframe_color","diffframe_color","diffframe_width","diffframe_radius","infoframe_width","infoframe_radius","showdifficulty","activity","activity_default","diff_road","diff_hike","diff_curve","diff_gravel","diff_mtb","diff_run","diff_levels","maps","defaulticon","recenter","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","tracktable","tablecols","tablesort","tabledesc","tablefilter","exclude","photomatch","photooffset","photomaxgap"
 	];
 
 	// Formes de ligne du graphique combiné (et noms français acceptés dans la balise)
 	private const LINE_STYLES = [
 		'solid' => 'solid', 'dashed' => 'dashed', 'dotted' => 'dotted', 'dashdot' => 'dashdot', 'longdash' => 'longdash',
-		'plein' => 'solid', 'tirets' => 'dashed', 'pointilles' => 'dotted', 'tiretspoints' => 'dashdot', 'longstirets' => 'longdash',
+		'plein' => 'solid', 'tirets' => 'dashed', 'pointilles' => 'dotted', 'tiretspoints' => 'dashdot', 'longstirets' => 'longdash'
 	];
 
 	// Paramètres PHP de type oui/non (convertis en 1 ou 0)
 	private const PLUGIN_BOOL = [
-		"showimages","eleloop","eleign","sigplus","sigplus_loop","geoimg","downloadgpx","showelevation","showslope","showspeed","showcombined","showclickalt","showtrackinfo","recenter","difcolors","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung",
+		"showimages","photomap","eleloop","eleign","sigplus","sigplus_loop","geoimg","downloadgpx","showelevation","showslope","showspeed","showcombined","showclickalt","showtrackinfo","mapframe","chartframe","diffframe","infoframe","legendframe","legendbelowframe","replayframe","showdifficulty","recenter","difcolors","bar_name","bar_cmt","bar_desc","bar_dist","bar_gain","bar_alt","bar_slope","bar_slopeavg","bar_date","bar_time","bar_moving","bar_speed","bar_speedmov","bar_pace","bar_pacemov","bar_hr","bar_cad","bar_temp","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","photomatch","tracktable","tabledesc","tablefilter"
 	];
 
 	// Styles de carte disponibles (l'index correspond au paramètre "mapstyle")
-	// Cartes disponibles : numéro => [clé du fond de carte, nom du style dans la balise]. 0 à 7 : fonds de carte ; 8 à 10 : calques
+	// Cartes disponibles : numéro => [clé du fond de carte, nom du style dans la balise]. 0 à 6 : fonds de carte ; 7 à 9 : calques
+	// (numérotation depuis la 2.27.0 ; avant, l'ancien fond « OSMDE » avait le numéro 2 : le script d'installation convertit les réglages enregistrés)
 	private const MAPS = [
-		0 => ['satellit', 'Satellit'],        1 => ['osm', 'OSM'],                 2  => ['osmde', 'OSMDE'],
-		3 => ['opentopo', 'Open_Topo'],       4 => ['topplusopen', 'TopPlusOpen'], 5  => ['ignsatellite', 'IGN_Satellite'],
-		6 => ['ignplan', 'IGN_Plan'],         7 => ['nomap', 'No_Map'],
-		8 => ['opensea', 'Open_Sea'],         9 => ['hiking', 'Hiking'],           10 => ['cycling', 'Cycling'],
+		0 => ['satellit', 'Satellit'],        1 => ['osm', 'OSM'],                 2 => ['opentopo', 'Open_Topo'],
+		3 => ['topplusopen', 'TopPlusOpen'],  4 => ['ignsatellite', 'IGN_Satellite'], 5 => ['ignplan', 'IGN_Plan'],
+		6 => ['nomap', 'No_Map'],
+		7 => ['opensea', 'Open_Sea'],         8 => ['hiking', 'Hiking'],           9 => ['cycling', 'Cycling'],
 	];
 
 	// Options oui/non réglables dans l'administration  :
@@ -72,7 +76,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		'shtrname' => 0, 'shtrcmt' => 0, 'shtrdesc' => 0, 'shtrx' => 0, 'shtrcad' => 0, 'shtrhr' => 0, 'shtratemp' => 0, 'shtrt' => 0,
 		'shtrtwob' => 0, 'shtrtges' => 0, 'shtrtgeswob' => 0, 'shtrrr' => 0, 'shtrsavg' => 0, 'shtrs' => 0, 'shtrv' => 0, 'shtrpace' => 0,
 		'shtrvmitt' => 0, 'shtrvmittwob' => 0, 'shtrvmittpace' => 0, 'shtrvmittpacewob' => 0, 'shtrlatlon' => 0,
-		'trackover' => 0, 'trackclick' => 0, 'legende_info' => 0, 'legende_bas' => 0,
+		'trackover' => 0, 'trackclick' => 0, 'printbutton' => 0, 'printqr' => 1, 'chartselect' => 0, 'replay' => 0, 'replayauto' => 0, 'esttime' => 0, 'wpcluster' => 0, 'legende_info' => 0, 'legende_bas' => 0,
 		'shwpname' => 0, 'shwptooltip' => 0, 'shwplabel' => 0, 'shwpcmt' => 0, 'shwpdesc' => 0, 'shwptime' => 0, 'shwplatlon' => 0,
 	];
 
@@ -86,7 +90,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.14.2';
+	private const VERSION = '2.30.4';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -139,8 +143,10 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Vrai si le fichier est un document XML dont l'élément racine est « gpx »
 	private static function isGpxFile(string $path): bool
 	{
-		// Les déclarations d'entités (DOCTYPE) n'ont pas leur place dans un fichier GPX
-		if (stripos((string) file_get_contents($path, false, null, 0, self::UPLOAD_MAX), '<!ENTITY') !== false) {
+		// Les déclarations d'entités (DOCTYPE) n'ont pas leur place dans un fichier GPX ; ni les éléments actifs (script, XHTML, SVG) qu'un navigateur
+		// exécuterait si le fichier était ouvert directement avec un type MIME XML
+		$text = (string) file_get_contents($path, false, null, 0, self::UPLOAD_MAX);
+		if (stripos($text, '<!ENTITY') !== false || preg_match('~<\s*(?:[\w.-]+:)?script\b|www\.w3\.org/(?:1999/xhtml|2000/svg|1998/Math)|<\s*foreignObject\b~i', $text)) {
 			return false;
 		}
 
@@ -409,7 +415,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		$result = preg_match_all(self::GPXTM_TAG_REGEX, $articleText, $tagMatches, PREG_PATTERN_ORDER);
 
 		if ($result === false) {
-			throw new \RuntimeException('Error while finding gpxtrackmap tags');
+			// Texte pathologique (limite de la bibliothèque PCRE atteinte, par exemple des milliers de balises non fermées) :
+			// les balises sont laissées telles quelles plutôt que de faire échouer toute la page
+			return null;
 		}
 
 		if ($result === 0) {
@@ -478,6 +486,33 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		natcasesort($found);
 
 		return \array_slice(array_values($found), 0, self::MAX_FOLDER_FILES);
+	}
+
+	// Vrai si le fichier correspond à l'un des motifs d'exclusion (séparés par « | ») : chemin complet ou nom seul, avec ou sans « .gpx »
+	private static function isExcluded(string $file, string $patterns): bool
+	{
+		$file  = strtolower(trim(str_replace('\\', '/', $file)));
+		$forms = [$file, basename($file)];
+
+		foreach ([$file, basename($file)] as $f) {
+			if (preg_match('/\.gpx$/', $f)) {
+				$forms[] = substr($f, 0, -4);
+			}
+		}
+
+		foreach (explode('|', strtolower($patterns)) as $pat) {
+			$pat = trim($pat);
+			if ($pat === '') {
+				continue;
+			}
+			foreach ($forms as $f) {
+				if (fnmatch($pat, $f)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	// Dossier relatif nettoyé : segments en lettres, chiffres, . _ - + ( ) et espace ; chaîne vide si un segment est refusé (« .. », guillemets, etc.)
@@ -561,11 +596,11 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	}
 
 	// Numéro (0 à 10) d'une carte donnée par son numéro ou son nom ; null si inconnue
-	private static function mapIndex(string $value, int $max = 10): ?int
+	private static function mapIndex(string $value, int $max = 9): ?int
 	{
 		$value = trim($value);
 		if ($value !== '' && ctype_digit($value)) {
-			return (int) $value <= $max ? (int) $value : null;
+			return (int) $value <= $max && isset(self::MAPS[(int) $value]) ? (int) $value : null;
 		}
 		$norm = self::normName($value);
 		foreach (self::MAPS as $i => $map) {
@@ -648,7 +683,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 		// Cas où l'utilisateur met un ; au lieu de : entre le GPX et le style de carte
 		if ($pos === false) {
-			$kaart = self::mapIndex($cmd, 7);
+			$kaart = self::mapIndex($cmd, 6);
 			if ($kaart !== null) {
 				$pars->set("mapstyle", $kaart);
 			}
@@ -756,11 +791,74 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					return;
 				}
 				$value = array_values($list);
+			} elseif ($canonical === 'tablecols') {
+				// Colonnes du tableau des traces : liste ordonnée parmi name, date, act, dist, gain, dur, diff, gpx
+				$colsOk = array_values(array_unique(array_filter(array_map('trim', explode(',', strtolower($value))), static fn ($c) => \in_array($c, ['name', 'date', 'act', 'dist', 'gain', 'dur', 'diff', 'gpx'], true))));
+				if (empty($colsOk)) {
+					return;
+				}
+				$value = implode(',', $colsOk);
+			} elseif ($canonical === 'photooffset') {
+				// Décalage de l'horloge de l'appareil photo par rapport à l'UTC, en heures (ex. 2, +2, -5.5) ; vide = automatique
+				$value = str_replace(',', '.', trim($value));
+				if (!preg_match('/^[+-]?\d{1,2}(\.\d{1,2})?$/', $value) || abs((float) $value) > 14) {
+					return;
+				}
+			} elseif ($canonical === 'photomaxgap') {
+				// Écart maximal, en minutes, entre la photo et la trace
+				$value = (int) $value;
+				if ($value < 0 || $value > 1440) {
+					return;
+				}
+			} elseif ($canonical === 'exclude') {
+				// Fichiers à ne pas afficher : motifs séparés par « | » (jokers * et ?), lettres, chiffres et . _ - + ( ) / espace
+				$exOk = array_values(array_filter(array_map('trim', explode('|', $value)), static fn ($x) => $x !== '' && strpos($x, '..') === false && preg_match('/^[\p{L}\p{N}._\-+() \/*?]+$/u', $x)));
+				if (empty($exOk)) {
+					return;
+				}
+				$value = implode('|', $exOk);
+			} elseif ($canonical === 'tablesort') {
+				// Tri initial du tableau des traces
+				$value = strtolower(trim($value));
+				if (!\in_array($value, ['none', 'name', 'date', 'dist', 'gain', 'dur', 'diff'], true)) {
+					return;
+				}
+			} elseif ($canonical === 'activity_default') {
+				// Activité utilisée quand le type du fichier GPX est inconnu (none = aucune)
+				$value = strtolower(trim($value));
+				if (!\in_array($value, ['none', 'road', 'gravel', 'mtb', 'hike', 'run'], true)) {
+					return;
+				}
+			} elseif ($canonical === 'activity') {
+				// Activité : une des valeurs connues (road, gravel, mtb, hike, run) ou auto (type lu dans le fichier GPX)
+				$value = strtolower(trim($value));
+				if (!\in_array($value, ['auto', 'road', 'gravel', 'mtb', 'hike', 'run'], true)) {
+					return;
+				}
+			} elseif (\in_array($canonical, ['mapframe_color', 'chartframe_color', 'legendframe_color', 'legendbelowframe_color', 'replayframe_color', 'infoframe_color', 'diffframe_color'], true)) {
+				// Couleur du liseré (vide, none ou auto = couleur de la trace)
+				$value = (string) preg_replace('/[^#0-9a-zA-Z]/', '', $value);
+				if (\in_array(strtolower($value), ['none', 'auto', 'transparent'], true)) {
+					$value = '';
+				}
+			} elseif (\in_array($canonical, ['mapframe_width', 'mapframe_radius', 'chartframe_width', 'chartframe_radius', 'legendframe_width', 'legendframe_radius', 'legendbelowframe_width', 'legendbelowframe_radius', 'replayframe_width', 'replayframe_radius', 'infoframe_width', 'infoframe_radius', 'diffframe_width', 'diffframe_radius'], true)) {
+				// Épaisseur ou rayon des coins en pixels : entier de 0 à 60
+				$value = (string) preg_replace('/[^0-9]/', '', $value);
+				if ($value === '') {
+					return;
+				}
+				$value = (string) min(60, (int) $value);
+			} elseif (str_starts_with($canonical, 'diff_')) {
+				// Réglages du calcul de la difficulté : nombres séparés par des virgules
+				$value = (string) preg_replace('/[^0-9.,]/', '', $value);
+				if ($value === '') {
+					return;
+				}
 			} elseif ($canonical === 'defaulticon') {
 				// Nom d'icône de waypoint
 				$value = (string) preg_replace('/[^A-Za-z0-9_ \-]/', '', $value);
 			} elseif ($canonical === 'mapstyle') {
-				$idx = self::mapIndex($value, 7);
+				$idx = self::mapIndex($value, 6);
 				if ($idx === null) {
 					return;
 				}
@@ -813,6 +911,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		$doc->addStyleSheet($plgUrl . "/css/gpxtm-map.css", ['version' => self::VERSION]);
 		$doc->addScript($plgUrl . "/vendor/leaflet/leaflet.js", ['version' => '1.9.4']);
 		$doc->addScript($plgUrl . "/js/gpxtm-icons.js", ['version' => self::VERSION]);
+		$doc->addScript($plgUrl . "/js/gpxtm-qr.js", ['version' => self::VERSION]);
 		$doc->addScript($plgUrl . "/js/gpxtm.js", ['version' => self::VERSION]);
 		$doc->addScript($plgUrl . "/js/gpxtm-charts.js", ['version' => self::VERSION]);
 
@@ -893,7 +992,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			// Choix du modèle (template) : spécifique à la carte, sinon celui par défaut.
 			// Les modèles personnalisés placés dans /media/gpxtm/tmpl/ passent avant ceux du plugin et survivent aux mises à jour.
-			$tmplName = basename((string) ($pars->get("ctmpl") != "" ? $pars->get("ctmpl") : $pars->get("tmpl")));
+			// Carte de photos (photomap=1) : le contenu de la balise est un dossier de photos, sans fichier GPX ; modèle réduit à la carte
+			$photoMode = $pars->get("photomap") == 1;
+			$tmplName  = $photoMode && $pars->get("ctmpl") == "" ? "tmpl-photos.html" : basename((string) ($pars->get("ctmpl") != "" ? $pars->get("ctmpl") : $pars->get("tmpl")));
 			$template = "";
 			foreach ([JPATH_ROOT . self::CUSTOM_TMPL, $plgDir . "/tmpl"] as $tmplDir) {
 				if ($tmplName !== "" && is_file($tmplDir . "/" . $tmplName)) {
@@ -940,6 +1041,23 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			$gpxDir = JPATH_ROOT . "/images/" . $gpxSub . "/";
 			$gpxUrl = $rootUrl . "/images/" . $gpxSub . "/";
 
+			// Carte de photos : les éléments de la balise sont des dossiers de photos (dans le dossier des photos), pas des fichiers GPX
+			$photoFolders = [];
+			if ($photoMode) {
+				$photoFolders = array_values(array_unique(array_filter(array_map([self::class, 'cleanFolder'], $algpx), static fn ($f) => $f !== '')));
+				if ($photoFolders === []) {
+					$article->text = str_replace($tagAndContents, '', $article->text);
+					continue;
+				}
+				$algpx     = [];
+				$requested = [];
+				// Pas de trace : photos placées d'après leurs coordonnées GPS, ni téléchargement ni avertissement GPX
+				$pars->set("geoimg", 1);
+				$pars->set("downloadgpx", 0);
+				$pars->set("disclaimer", 0);
+			}
+
+			if (!$photoMode) {
 			// Un dossier (dossier/ ou dossier/*) est remplacé par tous les fichiers .gpx qu'il contient
 			$expanded = [];
 			foreach ($algpx as $entry) {
@@ -951,6 +1069,16 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				}
 			}
 			$algpx = $expanded;
+
+			// Fichiers exclus de l'affichage (exclude=motif1|motif2 ; jokers * et ?, majuscules ou minuscules, extension facultative)
+			$exclude = trim((string) $pars->get("exclude", ""));
+			if ($exclude !== '') {
+				$algpx = array_values(array_filter($algpx, static fn ($f) => !self::isExcluded((string) $f, $exclude)));
+				if (empty($algpx)) {
+					$article->text = str_replace($tagAndContents, '', $article->text);
+					continue;
+				}
+			}
 
 			// Fichiers KML, KMZ, TCX, TRK, GeoJSON ou GeoPackage déjà présents : conversion en .gpx (copie gardée à côté de l'original)
 			$requested = $algpx;
@@ -975,6 +1103,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$article->text = str_replace($tagAndContents, $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_GPXFILE'), $lost), $article->text);
 				continue;
 			}
+			}
 
 			// Classe de la carte : fichiers GPX nettoyés et style (indiqué dans la balise, sinon style par défaut)
 			$style  = $styleInTag !== '' ? $styleInTag : (self::MAPS[(int) $pars->get("mapstyle", 1)] ?? self::MAPS[1])[1];
@@ -992,7 +1121,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$fileNotes[] = $name . ' : ' . Text::sprintf('GPXTM_FILEERR_CONVERT', $why);
 			}
 			foreach ($algpx as $e) {
-				$temp = is_file($gpxDir . $e) ? (string) file_get_contents($gpxDir . $e) : "";
+				$temp = is_file($gpxDir . $e) && filesize($gpxDir . $e) <= 4 * self::UPLOAD_MAX ? (string) file_get_contents($gpxDir . $e) : "";
 				if ($temp === "") {
 					$fileNotes[] = $e . ' : ' . Text::sprintf(is_file($gpxDir . $e) ? 'GPXTM_FILEERR_EMPTY' : 'GPXTM_FILEERR_MISSING', '/images/' . ($gpxSub !== '' ? $gpxSub . '/' : '') . $e);
 				}
@@ -1018,14 +1147,14 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			}
 
 			// URL du premier fichier GPX
-			$gpxhttppath = $gpxUrl . implode("/", array_map("rawurlencode", explode("/", $algpx[0])));
+			$gpxhttppath = $gpxUrl . implode("/", array_map("rawurlencode", explode("/", $algpx[0] ?? "")));
 			$gpxmap = str_replace("%GPXHREF%", htmlspecialchars($gpxhttppath, ENT_QUOTES, 'UTF-8'), $gpxmap);
 
 			// Construction de l'avertissement (disclaimer) si activé
 			if ($pars->get("disclaimer") == 1) {
-				if ($phpdatum[0] != "" && ($dat = date_create($phpdatum[0]))) {
+				if (($phpdatum[0] ?? "") != "" && ($dat = date_create($phpdatum[0]))) {
 					// Avertissement avec l'année de la randonnée
-					$disclaimer = "<small>" . $tr("GPXTM_JAAR_WANDELING") . date_format($dat, ' Y ') . $tr("GPXTM_DISCLAIMER") . "</small>";
+					$disclaimer = "<small>" . $tr("GPXTM_JAAR_WANDELING") . date_format($dat, ' Y') . $tr("GPXTM_DISCLAIMER") . "</small>";
 				} else {
 					// Avertissement sans année
 					$disclaimer = "<small>" . $tr("GPXTM_DISC_ZONDER_JAAR") . "</small>";
@@ -1044,9 +1173,20 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				if ($btnColor === '') {
 					$btnColor = '#1a73e8';
 				}
-				$downloadgpx = "<a class=\"gpxtm-download\" href=\"" . htmlspecialchars($gpxhttppath, ENT_QUOTES, 'UTF-8') . "\" download style=\"display:inline-block;padding:.45em 1.1em;border-radius:4px;background:"
-					. $btnColor . ";color:" . self::contrastColor($btnColor) . ";text-decoration:none;font-weight:600;line-height:1.2\">"
-					. htmlspecialchars($btnText, ENT_QUOTES, 'UTF-8') . "</a>  " . $disclaimer;
+				// Un bouton par fichier GPX de la balise ; avec plusieurs fichiers, le nom du fichier est ajouté au texte
+				$downloadgpx = "";
+				$dlFiles     = array_values(array_filter($algpx, static fn ($f) => (string) $f !== ""));
+				if ($dlFiles === []) {
+					$dlFiles = [""];
+				}
+				foreach ($dlFiles as $dlFile) {
+					$dlUrl   = $dlFile === "" ? $gpxhttppath : $gpxUrl . implode("/", array_map("rawurlencode", explode("/", (string) $dlFile)));
+					$dlLabel = $btnText . (\count($dlFiles) > 1 ? " : " . preg_replace('/\.gpx$/i', '', basename((string) $dlFile)) : "");
+					$downloadgpx .= "<a class=\"gpxtm-download\" href=\"" . htmlspecialchars($dlUrl, ENT_QUOTES, 'UTF-8') . "\" download style=\"display:inline-block;margin:0 6px 6px 0;padding:.45em 1.1em;border-radius:4px;background:"
+						. $btnColor . ";color:" . self::contrastColor($btnColor) . ";text-decoration:none;font-weight:600;line-height:1.2\">"
+						. htmlspecialchars($dlLabel, ENT_QUOTES, 'UTF-8') . "</a>";
+				}
+				$downloadgpx .= "  " . $disclaimer;
 				$gpxmap = str_replace("%GPXDOWN%", $downloadgpx, $gpxmap);
 			} else {
 				$gpxmap = str_replace("%GPXDOWN%", "", $gpxmap);
@@ -1054,7 +1194,17 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			// Gestion des graphiques : dénivelé (hp), pente (sp), vitesse (vp) et graphique combiné (cp)
 			$hasEle  = strpos($gpx_content, "<ele>") !== false || $ignOk;
-			$hasTime = strpos($gpx_content, "<time>") !== false || strpos($gpx_content, "<speed>") !== false;
+			// Heures ou vitesses : on les cherche à partir du premier point de trace ou de route (l'heure du bloc <metadata>
+			// d'un fichier sans horodatage des points ne compte pas ; sinon le graphique de vitesse apparaîtrait vide)
+			$ptPos = [];
+			foreach (['<trkpt', '<rtept'] as $ptTag) {
+				$ptFound = strpos($gpx_content, $ptTag);
+				if ($ptFound !== false) {
+					$ptPos[] = $ptFound;
+				}
+			}
+			$ptStart = $ptPos ? min($ptPos) : 0;
+			$hasTime = strpos($gpx_content, "<time>", $ptStart) !== false || strpos($gpx_content, "<speed>", $ptStart) !== false;
 			// Avec le graphique combiné, les graphiques séparés ne s'affichent que si la balise les demande
 			$combined = $pars->get("showcombined") == 1;
 			$graphs  = [
@@ -1092,14 +1242,17 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					$barItems[] = $barKey;
 				}
 			}
-			// Modèle sans zone d'informations : elle est ajoutée au-dessus de la carte quand la balise demande showtrackinfo=1
-			if (strpos($gpxmap, 'id="' . $mapid . 'trackinfo"') === false && isset($explicit['showtrackinfo']) && $pars->get("showtrackinfo", 0) == 1) {
+			// Zone d'informations au-dessus de la carte : données du parcours (showtrackinfo) et/ou cadre de difficulté (showdifficulty)
+			$showInfo = $pars->get("showtrackinfo", 0) == 1;
+			$showDiff = $pars->get("showdifficulty", 0) == 1;
+			// Modèle sans zone d'informations : elle est ajoutée au-dessus de la carte quand la balise le demande
+			if (strpos($gpxmap, 'id="' . $mapid . 'trackinfo"') === false && ((isset($explicit['showtrackinfo']) && $showInfo) || $showDiff)) {
 				$gpxmap = '<div id="' . $mapid . 'trackinfo" class="gpxtm-trackinfo" style="width:' . $mapW . '"></div>' . "\n" . $gpxmap;
 			}
-			$gpxmap = str_replace('id="' . $mapid . 'trackinfo"', 'id="' . $mapid . 'trackinfo" data-items="' . implode(',', $barItems) . '"', $gpxmap);
+			$gpxmap = str_replace('id="' . $mapid . 'trackinfo"', 'id="' . $mapid . 'trackinfo" data-items="' . implode(',', $barItems) . '" data-info="' . ($showInfo ? '1' : '0') . '" data-diff="' . ($showDiff ? '1' : '0') . '"', $gpxmap);
 
-			// Informations de la trace au-dessus de la carte (modèle tmpl-complet) : masquées si l'option est désactivée
-			if ($pars->get("showtrackinfo", 0) != 1) {
+			// Zone masquée si aucune des deux options n'est activée
+			if (!$showInfo && !$showDiff) {
 				$gpxmap = str_replace('id="' . $mapid . 'trackinfo"', 'id="' . $mapid . 'trackinfo_off" hidden', $gpxmap);
 			}
 
@@ -1157,16 +1310,13 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			$sigplusHtml = "";
 			$sigplusNote = "";
 			if ($pars->get("sigplus") == 1) {
-				$sigplusHtml = $this->sigplusGallery($algpx, $imgSub, $pars);
-				// Si la galerie n'a pas pu être faite, les administrateurs voient pourquoi (les visiteurs ne voient rien de plus)
-				if ($sigplusHtml === "" && $this->sigplusNotes !== []) {
-					$sigplusNote = "\n<!-- GPX-TrackMap SIG-Plus : " . str_replace('--', '- -', strip_tags(implode(' | ', $this->sigplusNotes))) . " -->\n";
-					try {
-						if (self::$diag && Factory::getApplication()->getIdentity()->authorise('core.admin')) {
-							$sigplusNote .= '<div class="alert alert-warning" role="alert"><strong>GPX-TrackMap / SIG-Plus</strong> (' . htmlspecialchars(Text::_('GPXTM_SPERR_ADMINONLY'), ENT_QUOTES, 'UTF-8') . ')<br>' . implode('<br>', array_map(static fn ($n) => htmlspecialchars($n, ENT_QUOTES, 'UTF-8'), $this->sigplusNotes)) . '</div>' . "\n";
-						}
-					} catch (\Throwable $e) {
-						// pas d'identité disponible : on garde seulement le commentaire HTML
+				$sigplusHtml = $this->sigplusGallery($algpx, $imgSub, $pars, $photoFolders);
+				// Si la galerie n'a pas pu être faite, les administrateurs voient pourquoi (les visiteurs ne voient rien de plus,
+				// pas même dans le code source de la page)
+				if ($sigplusHtml === "" && $this->sigplusNotes !== [] && self::isAdminUser()) {
+					$sigplusNote = "\n<!-- GPX-TrackMap SIG-Plus : " . self::publicComment(implode(' | ', $this->sigplusNotes)) . " -->\n";
+					if (self::$diag) {
+						$sigplusNote .= '<div class="alert alert-warning" role="alert"><strong>GPX-TrackMap / SIG-Plus</strong> (' . htmlspecialchars(Text::_('GPXTM_SPERR_ADMINONLY'), ENT_QUOTES, 'UTF-8') . ')<br>' . implode('<br>', array_map(static fn ($n) => htmlspecialchars($n, ENT_QUOTES, 'UTF-8'), $this->sigplusNotes)) . '</div>' . "\n";
 					}
 				}
 			}
@@ -1175,8 +1325,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$geotagged  = "\n<div hidden id=\"" . $mapid . "_img\">";
 				$showimages = "\n<div class=\"gpxtm-photos\"><div class=\"gpxtmrow\">\n";
 
-				foreach ($algpx as $e) {
-					[$htmlImages, $htmlGeo] = $this->processImages($e, $imgDir, $imgUrl, $gpxDir, $gpxUrl, $pars);
+				$this->photoNotes = [];
+				foreach ($photoMode ? $photoFolders : $algpx as $e) {
+					[$htmlImages, $htmlGeo] = $this->processImages($e, $imgDir, $imgUrl, $gpxDir, $gpxUrl, $pars, $photoMode);
 					// Avec SIG-Plus, les photos sous la carte sont celles de la galerie : on garde seulement les photos géolocalisées
 					$showimages .= $sigplusHtml !== "" ? "" : $htmlImages;
 					$geotagged  .= $htmlGeo;
@@ -1185,7 +1336,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$showimages .= $sigplusHtml . "</div></div>\n";
 				$geotagged  .= "</div>\n";
 			}
-			$showimages = ($showimages ?? "") . $sigplusNote . $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_ELEIGN'), $ignNotes);
+			$showimages = ($showimages ?? "") . ($photoMode ? $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_PHOTOS'), $this->photoNotes) : '') . $sigplusNote . $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_ELEIGN'), $ignNotes);
 			$showimages = $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_GPXFILE'), $fileNotes) . $showimages;
 
 			// Valeurs par défaut issues des réglages de l'administration, rangées dans les attributs data-* de la carte.
@@ -1202,9 +1353,13 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				'legende'               => $yesNo($pars->get("phpLegende")),
 				'fullscreenbutton'      => $yesNo($pars->get("phpFullscreenbutton")),
 				'recenter'              => $yesNo($pars->get("recenter", 0)),
+				'scrollwheelzoom'       => $yesNo($pars->get("scrollwheelzoom", 1)),
 				'files'                 => implode(",", $algpx),
 				'style'                 => $style,
 			];
+			if ($photoMode) {
+				$base['photomap'] = '1';
+			}
 
 			// Toutes les cartes disponibles sont proposées (IGN comprise), sauf choix contraire (variable maps)
 			$mapsChoice = $pars->get("maps", []);
@@ -1220,6 +1375,29 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			foreach (self::SWITCHES as $switch => $switchDefault) {
 				$base[$switch] = $yesNo($pars->get($switch, $switchDefault));
 			}
+
+			// Feuille « Imprimer / PDF » : adresse du QR code et titre par défaut (texte libre, sans caractères de commande)
+			foreach (['printurl', 'printtitle'] as $printText) {
+				$printVal = trim((string) preg_replace('/[[:cntrl:];]/u', '', (string) $pars->get($printText, "")));
+				if ($printVal !== '') {
+					$base[$printText] = $printVal;
+				}
+			}
+
+			// Durée estimée des traces sans horodatage : vitesses de remplacement (0 = valeurs de l'activité)
+			foreach (['estspeed' => 100, 'estclimb' => 5000] as $estName => $estMax) {
+				$estVal = max(0, min($estMax, (float) $pars->get($estName, 0)));
+				if ($estVal > 0) {
+					$base[$estName] = (string) $estVal;
+				}
+			}
+
+			// Animation du parcours : vitesse de départ de la lecture (0.5, 1, 2, 4 ou 8)
+			$replaySpeed = (string) $pars->get('replayspeed', '1');
+			$base['replayspeed'] = \in_array($replaySpeed, ['0.5', '1', '2', '4', '8'], true) ? $replaySpeed : '1';
+
+			// Animation du parcours : durée de la lecture complète (5 à 600 s)
+			$base['replayduration'] = (string) max(5, min(600, (int) $pars->get('replayduration', 60)));
 
 			// Icône des waypoints par défaut (nom d'un fichier du dossier icons, sans extension)
 			$iconName = strtolower(trim((string) preg_replace('/[^A-Za-z0-9_]/', '', (string) $pars->get("defaulticon", ""))));
@@ -1267,6 +1445,59 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			$base['tcols'] = implode(",", $palette);
 
+			// Liserés de la carte et des graphiques (couleur vide = couleur de la trace)
+			foreach (['map', 'chart', 'legend', 'legendbelow', 'replay'] as $frameKey) {
+				if ($pars->get($frameKey . "frame", 0) == 1) {
+					$base[$frameKey . 'frame']       = '1';
+					$base[$frameKey . 'framecolor']  = (string) $pars->get($frameKey . "frame_color", "");
+					$base[$frameKey . 'framewidth']  = (string) $pars->get($frameKey . "frame_width", ($frameKey === 'map' ? "3" : "2"));
+					$base[$frameKey . 'frameradius'] = (string) $pars->get($frameKey . "frame_radius", (\in_array($frameKey, ['legend', 'legendbelow', 'replay'], true) ? "8" : "12"));
+				}
+			}
+
+			// Cadre « Données du parcours » : couleur (vide = couleur de la trace), épaisseur et coins arrondis
+			$base['infoframe']       = $pars->get("infoframe", 1) == 1 ? '1' : '0';
+			$base['diffframe']       = $pars->get("diffframe", 1) == 1 ? '1' : '0';
+			$base['diffframecolor']  = (string) $pars->get("diffframe_color", "");
+			$base['diffframewidth']  = (string) $pars->get("diffframe_width", "2");
+			$base['diffframeradius'] = (string) $pars->get("diffframe_radius", "14");
+			$base['infoframecolor']  = (string) $pars->get("infoframe_color", "");
+			$base['infoframewidth']  = (string) $pars->get("infoframe_width", "2");
+			$base['infoframeradius'] = (string) $pars->get("infoframe_radius", "14");
+
+			// Tableau des traces d'un dossier (tracktable=1) : colonnes, tri et filtres ; il calcule aussi la difficulté de chaque trace
+			$showTable = $pars->get("tracktable", 0) == 1;
+			if ($showTable) {
+				$base['tracktable'] = '1';
+				$base['tablecols']  = (string) $pars->get("tablecols", "name,date,act,dist,gain,dur,diff,gpx");
+				$tableSort = (string) $pars->get("tablesort", "none");
+				$base['tablesort']   = $tableSort === 'none' ? '' : $tableSort;
+				$base['tabledesc']   = $pars->get("tabledesc", 0) == 1 ? '1' : '0';
+				$base['tablefilter'] = $pars->get("tablefilter", 1) == 1 ? '1' : '0';
+			}
+
+			// Indice de difficulté (cadre « Difficulté » au-dessus de la carte) : activité et réglages du calcul
+			if ($pars->get("showdifficulty", 0) == 1 || $showTable || $pars->get("esttime", 0) == 1 || ($data['esttime'] ?? '') === 'true') {
+				$base['difficulty'] = $pars->get("showdifficulty", 0) == 1 ? '1' : '0';
+				$base['activity']   = (string) $pars->get("activity", "auto");
+				$base['activitydefault'] = (string) $pars->get("activity_default", "none");
+				foreach (['road', 'hike', 'curve', 'gravel', 'mtb', 'run', 'levels'] as $diffKey) {
+					$diffVal = (string) $pars->get("diff_" . $diffKey, "");
+					if ($diffVal !== '') {
+						$base['diff' . $diffKey] = $diffVal;
+					}
+				}
+				// Administrateurs connectés : le cadre explique pourquoi la difficulté ne peut pas être calculée
+				// (indépendant du bouton « Outils de diagnostic » : c'est un réglage à corriger, pas un détail technique)
+				try {
+					if (Factory::getApplication()->getIdentity()->authorise('core.admin')) {
+						$base['diffdiag'] = '1';
+					}
+				} catch (\Throwable $e) {
+					// pas d'identité disponible : aucun message
+				}
+			}
+
 			// Couleurs des graphiques (sinon ils reprennent la couleur de leur trace)
 			if (!empty($gcolList)) {
 				$base['gcols'] = implode(",", $gcolList);
@@ -1306,8 +1537,10 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$keys   = ['dist' => 'DIST', 'alt' => 'ALT', 'gain' => 'GAIN', 'gainpos' => 'GAINPOS', 'lossneg' => 'LOSSNEG', 'slope' => 'SLOPE', 'slopeavg' => 'SLOPEAVG', 'slopeup' => 'SLOPEUP', 'slopedown' => 'SLOPEDOWN', 'speed' => 'SPEED', 'pace' => 'PACE', 'dur' => 'DUR', 'moving' => 'MOVING',
 					'elapsed' => 'ELAPSED', 'time' => 'TIME', 'start' => 'START', 'finish' => 'FINISH', 'hr' => 'HR', 'cad' => 'CAD', 'temp' => 'TEMP', 'coord' => 'COORD',
 					'avgspeed' => 'AVGSPEED', 'avgspeedmov' => 'AVGSPEEDMOV', 'avgpace' => 'AVGPACE', 'avgpacemov' => 'AVGPACEMOV', 'fullscreen' => 'FULLSCREEN',
-					'locate' => 'LOCATE', 'recenter' => 'RECENTER', 'consentQ' => 'CONSENT_Q', 'consentNo' => 'CONSENT_NO', 'nodata' => 'NODATA', 'nomap' => 'NOMAP',
-					'waypoints' => 'WAYPOINTS', 'zoomIn' => 'ZOOMIN', 'zoomOut' => 'ZOOMOUT', 'showAll' => 'SHOWALL', 'pick' => 'PICK'];
+					'locate' => 'LOCATE', 'estdur' => 'ESTDUR', 'estTip' => 'ESTTIP', 'estFlat' => 'ESTFLAT', 'estTime' => 'ESTTIME', 'replayPlay' => 'REPLAYPLAY', 'replayPause' => 'REPLAYPAUSE', 'replaySpeed' => 'REPLAYSPEED', 'selection' => 'SELECTION', 'print' => 'PRINT', 'printGo' => 'PRINTGO', 'printClose' => 'PRINTCLOSE', 'printScan' => 'PRINTSCAN', 'printed' => 'PRINTED', 'recenter' => 'RECENTER', 'consentQ' => 'CONSENT_Q', 'consentNo' => 'CONSENT_NO', 'nodata' => 'NODATA', 'nophoto' => 'NOPHOTO', 'nomap' => 'NOMAP',
+					'dataTitle' => 'DATATITLE', 'diffTitle' => 'DIFFTITLE', 'lvl1' => 'LVL1', 'lvl2' => 'LVL2', 'lvl3' => 'LVL3', 'lvl4' => 'LVL4', 'lvl5' => 'LVL5', 'lvl6' => 'LVL6',
+					'actroad' => 'ACT_ROAD', 'actgravel' => 'ACT_GRAVEL', 'actmtb' => 'ACT_MTB', 'acthike' => 'ACT_HIKE', 'actrun' => 'ACT_RUN', 'pill1' => 'PILL1', 'pill2' => 'PILL2', 'pill3' => 'PILL3', 'pill4' => 'PILL4', 'pill5' => 'PILL5', 'pill6' => 'PILL6', 'diffNoAct' => 'DIFF_NOACT', 'diffNoData' => 'DIFF_NODATA',
+					'waypoints' => 'WAYPOINTS', 'zoomIn' => 'ZOOMIN', 'zoomOut' => 'ZOOMOUT', 'showAll' => 'SHOWALL', 'pick' => 'PICK', 'tblName' => 'TBL_NAME', 'tblDate' => 'TBL_DATE', 'tblAct' => 'TBL_ACT', 'tblAllAct' => 'TBL_ALLACT', 'tblUnknown' => 'TBL_UNKNOWN', 'tblAllLvl' => 'TBL_ALLLVL', 'tblSearch' => 'TBL_SEARCH', 'tblNone' => 'TBL_NONE', 'tblCount' => 'TBL_COUNT', 'tblZoom' => 'TBL_ZOOM'];
 				$texts = [];
 				foreach ($keys as $jsKey => $langKey) {
 					$texts[$jsKey] = $tr("GPXTM_JS_" . $langKey);
@@ -1320,7 +1553,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$texts['follow']   = $tr("GPXTM_CP_FOLLOW");
 				$texts['auto']     = $tr("GPXTM_CP_AUTO");
 				$config = "<script>window.GPXTM_CONFIG=" . json_encode([
-					'consent' => $pars->get("phpBestaetigung", 0) == 1,
+					'consent' => $pars->get("phpBestaetigung", 1) == 1,
 					'iconUrl' => $plgUrl . '/icons/',
 					'lang'    => $doclang,
 					't'       => $texts,
@@ -1353,24 +1586,48 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return PluginHelper::isEnabled('content', 'sigplus');
 	}
 
+	// Vrai si le visiteur est un administrateur connecté (droit core.admin) ; faux sans identité
+	private static function isAdminUser(): bool
+	{
+		try {
+			$user = Factory::getApplication()->getIdentity();
+
+			return $user !== null && $user->authorise('core.admin');
+		} catch (\Throwable $e) {
+			return false;
+		}
+	}
+
+	// Texte d'un commentaire HTML (code source de la page), réservé aux administrateurs : sans balises, sans « -- » et sans le chemin du serveur
+	private static function publicComment(string $text): string
+	{
+		$text = strip_tags($text);
+		$root = str_replace('\\', '/', JPATH_ROOT);
+		$text = str_replace([JPATH_ROOT, $root], '', $text);
+		$text = (string) preg_replace('#/(?:home|var|srv|usr|opt|data|mnt|www|htdocs|public_html)/[^\s|;,)\'"]*#i', '[chemin du serveur]', $text);
+
+		return str_replace('--', '- -', $text);
+	}
+
 	// Construit la galerie SIG-Plus des photos d'une ou plusieurs traces ; renvoie « » si elle n'est pas possible.
 	// Ne modifie rien d'autre : sans SIG-Plus, sans dossier de photos ou en cas d'erreur, GPX-TrackMap garde son affichage.
-	// Remarques de diagnostic : commentaire HTML pour tous, encadré orange visible seulement des administrateurs
+	// Remarques de diagnostic : commentaire HTML et encadré orange visibles seulement des administrateurs connectés
 	private function adminNote(string $title, array $notes): string
 	{
 		if ($notes === []) {
 			return '';
 		}
 
-		$out = "\n<!-- " . str_replace('--', '- -', strip_tags($title . ' : ' . implode(' | ', $notes))) . " -->\n";
+		// Ni commentaire HTML ni encadré pour les visiteurs : seuls les administrateurs connectés reçoivent ces remarques
+		if (!self::isAdminUser()) {
+			return '';
+		}
 
-		try {
-			if (self::$diag && Factory::getApplication()->getIdentity()->authorise('core.admin')) {
-				$out .= '<div class="alert alert-warning" role="alert"><strong>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</strong> (' . htmlspecialchars(Text::_('GPXTM_SPERR_ADMINONLY'), ENT_QUOTES, 'UTF-8') . ')<br>'
-					. implode('<br>', array_map(static fn ($n) => htmlspecialchars($n, ENT_QUOTES, 'UTF-8'), $notes)) . '</div>' . "\n";
-			}
-		} catch (\Throwable $e) {
-			// pas d'identité disponible : on garde seulement le commentaire HTML
+		$out = "\n<!-- " . self::publicComment($title . ' : ' . implode(' | ', $notes)) . " -->\n";
+
+		if (self::$diag) {
+			$out .= '<div class="alert alert-warning" role="alert"><strong>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</strong> (' . htmlspecialchars(Text::_('GPXTM_SPERR_ADMINONLY'), ENT_QUOTES, 'UTF-8') . ')<br>'
+				. implode('<br>', array_map(static fn ($n) => htmlspecialchars($n, ENT_QUOTES, 'UTF-8'), $notes)) . '</div>' . "\n";
 		}
 
 		return $out;
@@ -1378,7 +1635,10 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 	private array $sigplusNotes = [];
 
-	private function sigplusGallery(array $algpx, string $imgSub, Registry $pars): string
+	// Messages de la carte de photos (photomap=1), montrés aux administrateurs
+	private array $photoNotes = [];
+
+	private function sigplusGallery(array $algpx, string $imgSub, Registry $pars, array $photoFolders = []): string
 	{
 		$this->sigplusNotes = [];
 
@@ -1414,6 +1674,24 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				if ($folders === []) {
 					$this->sigplusNotes[] = Text::sprintf('GPXTM_SPERR_NOFOLDER', implode(' , ', array_unique($tried)));
 				}
+			} elseif ($photoFolders !== []) {
+				// Carte de photos (photomap=1) : les dossiers de la balise, cherchés dans le dossier des photos puis dans celui des GPX
+				$tried = [];
+				foreach ($photoFolders as $pf) {
+					$found = false;
+					foreach ([$imgSub, $gpxSub] as $root) {
+						$candidate = trim($root . '/' . $pf, '/');
+						$tried[]   = '/images/' . $candidate;
+						if (is_dir(JPATH_ROOT . '/images/' . $candidate)) {
+							$folders[] = $candidate;
+							$found     = true;
+							break;
+						}
+					}
+				}
+				if ($folders === []) {
+					$this->sigplusNotes[] = Text::sprintf('GPXTM_SPERR_NOFOLDER', implode(' , ', array_unique($tried)));
+				}
 			} else {
 				foreach ($algpx as $e) {
 					$rel   = str_replace('\\', '/', $e);
@@ -1429,7 +1707,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				}
 			}
 
-			if ($folders === [] && $explicit === '') {
+			if ($folders === [] && $explicit === '' && $photoFolders === []) {
 				$this->sigplusNotes[] = Text::_('GPXTM_SPERR_NOAUTO');
 			}
 
@@ -1482,16 +1760,68 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	 *
 	 * @return array [html des images affichées, html des images géolocalisées]
 	 */
-	private function processImages(string $gpxfile, string $imgDir, string $imgUrl, string $gpxDir, string $gpxUrl, Registry $pars): array
+	private function processImages(string $gpxfile, string $imgDir, string $imgUrl, string $gpxDir, string $gpxUrl, Registry $pars, bool $folderMode = false): array
 	{
 		$ei = [];
+
+		// Placement des photos sans GPS d'après leur heure de prise de vue (photomatch=1)
+		$match = null;
+		if (!$folderMode && $pars->get("photomatch") == 1 && $pars->get("geoimg") == 1) {
+			$pts = self::timedPoints($gpxDir . $gpxfile);
+			if ($pts !== []) {
+				$off   = trim((string) $pars->get("photooffset", ""));
+				$match = [
+					'pts' => $pts,
+					'off' => $off !== '' ? (float) $off : null,
+					'gap' => max(0, (int) ($pars->get("photomaxgap", "") !== '' ? $pars->get("photomaxgap") : 30)) * 60,
+				];
+			}
+		}
 
 		// Les photos se cherchent à côté du fichier GPX : dans le dossier des photos, puis dans celui des GPX
 		$rel  = str_replace('\\', '/', $gpxfile);
 		$sub  = trim(\dirname($rel), './');
-		$base = (string) preg_replace('/\.gpx$/i', '', basename($rel));
+		$base = $folderMode ? '' : (string) preg_replace('/\.gpx$/i', '', basename($rel));
 		$seen = [];
 		$base_url = [];
+
+		// Carte de photos : toutes les photos du dossier (jpg, png, webp ; 200 au plus), dans l'ordre naturel des noms.
+		// Le dossier se cherche d'abord dans celui des photos, puis dans celui des fichiers GPX (comme les photos d'un fichier GPX)
+		if ($folderMode) {
+			$folder   = self::cleanFolder($gpxfile);
+			$tried    = [];
+			$emptied  = [];
+			$shown    = '';
+			foreach ($folder === '' ? [] : array_unique([$imgDir, $gpxDir]) as $root) {
+				$dir     = $root . $folder . '/';
+				$display = '/images/' . trim(str_replace(JPATH_ROOT . '/images/', '', $dir), '/');
+				$tried[] = $display;
+				if (!is_dir($dir)) {
+					continue;
+				}
+				$names = array_values(array_filter((array) scandir($dir), static fn ($f) => preg_match('/\.(jpe?g|png|webp)$/i', (string) $f) === 1 && is_file($dir . $f)));
+				if ($names === []) {
+					$emptied[] = $display;
+					continue;
+				}
+				natcasesort($names);
+				$url = $root === $imgDir ? $imgUrl : $gpxUrl;
+				foreach (\array_slice($names, 0, self::PHOTOMAP_MAX) as $f) {
+					$key            = $folder . '/' . $f;
+					$ei[$key]       = self::readinfoEXIF($dir . $f, $url . implode('/', array_map('rawurlencode', explode('/', $key))), null);
+					$base_url[$key] = $url;
+				}
+				$shown = $display;
+				break;
+			}
+			if ($ei === []) {
+				$this->photoNotes[] = $emptied !== []
+					? Text::sprintf('GPXTM_PHOTOMAP_NOIMG', implode(' , ', $emptied))
+					: Text::sprintf('GPXTM_PHOTOMAP_NOFOLDER', $tried !== [] ? implode(' , ', $tried) : $gpxfile);
+			} elseif (array_filter($ei, static fn ($v) => $v[1] !== '') === []) {
+				$this->photoNotes[] = Text::sprintf('GPXTM_PHOTOMAP_NOGPS', (string) \count($ei), $shown);
+			}
+		}
 
 		foreach (array_unique([$imgDir, $gpxDir]) as $root) {
 			if ($base === '' || $ei !== []) {
@@ -1518,7 +1848,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$key = ($sub !== '' ? $sub . '/' : '') . $f;
 				if (!isset($seen[$key])) {
 					$seen[$key] = true;
-					$ei[$key]   = self::readinfoEXIF($dir . $f, $url . implode('/', array_map('rawurlencode', explode('/', $key))));
+					$ei[$key]   = self::readinfoEXIF($dir . $f, $url . implode('/', array_map('rawurlencode', explode('/', $key))), $match);
 					$base_url[$key] = $url;
 				}
 			}
@@ -1535,11 +1865,14 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$h   = trim((string) $pars->get("imgheight"));
 				$w   = $w !== '' ? (preg_match('/^[0-9.]+$/', $w) ? $w . 'px' : $w) : '50%';
 				$h   = $h !== '' && preg_match('/^[0-9.]+$/', $h) ? $h . 'px' : $h;
-				$colStyle = 'width:' . $w . ';max-width:100%';
-				$imgStyle = $h !== '' ? 'width:100%;height:' . $h . ';object-fit:cover' : 'width:100%;height:auto';
+				// Largeur en % : on retire la marge des deux côtés (2 px + 2 px), sinon 4 photos à 25 % ne tiennent pas sur une ligne
+				$colStyle = 'width:' . (preg_match('/^[0-9.]+%$/', $w) ? 'calc(' . $w . ' - 4px)' : $w) . ';max-width:100%';
+				// Carte de photos sans hauteur choisie : toutes les photos au même format (4/3, recadrées), pour des lignes régulières
+				$imgStyle = $h !== '' ? 'width:100%;height:' . $h . ';object-fit:cover' : ($folderMode ? 'width:100%;height:auto;aspect-ratio:4/3;object-fit:cover' : 'width:100%;height:auto');
 				$srcUrl = $base_url[$key] . implode('/', array_map('rawurlencode', explode('/', $key)));
 				$altTxt = $title !== '' ? $title : htmlspecialchars(basename($key), ENT_QUOTES);
-				$showimages .= "<div class=\"gpxtmcol gpxtmcont\" style=\"" . $colStyle . "\"><img src=\"" . htmlspecialchars($srcUrl, ENT_QUOTES) . "\" alt=\"" . $altTxt . "\" style=\"" . $imgStyle . "\" loading=\"lazy\" onerror=\"this.alt='Image introuvable : '+this.src\"/>";
+				$notFound = htmlspecialchars(addslashes(Text::_('GPXTM_IMG_NOTFOUND')), ENT_QUOTES);
+				$showimages .= "<div class=\"gpxtmcol gpxtmcont\" style=\"" . $colStyle . "\"><img src=\"" . htmlspecialchars($srcUrl, ENT_QUOTES) . "\" alt=\"" . $altTxt . "\" style=\"" . $imgStyle . "\" loading=\"lazy\" onerror=\"this.alt='" . $notFound . "'+this.src\"/>";
 				if (!empty($title)) {
 					$showimages .= "<div class=\"gpxtmbot\">" . $title . "</div>";
 				}
@@ -1568,7 +1901,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	}
 
 	// Lit les données EXIF d'une image : titre et coordonnées GPS
-	private static function readinfoEXIF(string $fullname, string $jpg): array
+	private static function readinfoEXIF(string $fullname, string $jpg, ?array $match = null): array
 	{
 		$title     = "";
 		$geolonlat = "";
@@ -1596,6 +1929,13 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			$lat = $exif['GPS']['GPSLatitude'];
 			$lon = $exif['GPS']['GPSLongitude'];
 
+			// Données EXIF mal formées (fichier modifié à la main) : pas de coordonnées plutôt qu'une erreur fatale
+			if (!\is_array($lat) || !\is_array($lon) || \count($lat) < 3 || \count($lon) < 3) {
+				return [trim((string) ($exif['IFD0']['ImageDescription'] ?? '')), ''];
+			}
+			$lat = array_map('strval', array_slice($lat, 0, 3));
+			$lon = array_map('strval', array_slice($lon, 0, 3));
+
 			// Conversion degrés/minutes/secondes en degrés décimaux
 			$lati = self::exifFraction($lat[0]) + self::exifFraction($lat[1]) / 60.0 + self::exifFraction($lat[2]) / 3600.0;
 			$loni = self::exifFraction($lon[0]) + self::exifFraction($lon[1]) / 60.0 + self::exifFraction($lon[2]) / 3600.0;
@@ -1609,9 +1949,110 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			}
 
 			// Lien contenant les coordonnées, lu par le JavaScript
-			$geolonlat = "<a href=\"" . $jpg . "\" data-geo=\"lat:" . $lati . ",lon:" . $loni . "\">" . htmlspecialchars($title, ENT_QUOTES) . "</a>";
+			$geolonlat = "<a href=\"" . htmlspecialchars($jpg, ENT_QUOTES) . "\" data-geo=\"lat:" . $lati . ",lon:" . $loni . "\">" . htmlspecialchars($title, ENT_QUOTES) . "</a>";
+		}
+
+		// Photo sans GPS : placement d'après l'heure de prise de vue, comparée à l'heure des points de la trace
+		if ($geolonlat === "" && $match !== null) {
+			$pos = self::positionByTime($exif, $match);
+			if ($pos !== null) {
+				$geolonlat = "<a href=\"" . htmlspecialchars($jpg, ENT_QUOTES) . "\" data-geo=\"lat:" . round($pos[0], 6) . ",lon:" . round($pos[1], 6) . "\" data-geosrc=\"time\">" . htmlspecialchars($title, ENT_QUOTES) . "</a>";
+			}
 		}
 
 		return [$title, $geolonlat];
+	}
+
+	/** Points datés d'un fichier GPX : liste triée de [horodatage UTC, latitude, longitude] (vide si la trace n'a pas d'heures) */
+	private static function timedPoints(string $path): array
+	{
+		static $cache = [];
+
+		if (isset($cache[$path])) {
+			return $cache[$path];
+		}
+
+		$out = [];
+		$xml = is_file($path) && filesize($path) <= 4 * self::UPLOAD_MAX ? (string) @file_get_contents($path) : '';
+
+		if ($xml !== '' && preg_match_all('/<trkpt\b([^>]*)>(.*?)<\/trkpt>/s', $xml, $m, PREG_SET_ORDER)) {
+			foreach (\array_slice($m, 0, 300000) as $pt) {
+				if (!preg_match('/\blat\s*=\s*["\']\s*(-?[\d.]+)/', $pt[1], $la) || !preg_match('/\blon\s*=\s*["\']\s*(-?[\d.]+)/', $pt[1], $lo) || !preg_match('/<time>\s*([^<\s]+)\s*<\/time>/', $pt[2], $t)) {
+					continue;
+				}
+				$ts = strtotime($t[1]);
+				if ($ts !== false) {
+					$out[] = [$ts, (float) $la[1], (float) $lo[1]];
+				}
+			}
+		}
+
+		usort($out, static fn ($a, $b) => $a[0] <=> $b[0]);
+
+		return $cache[$path] = $out;
+	}
+
+	/** Position [lat, lon] d'une photo d'après l'heure EXIF (null si l'heure est inconnue ou trop éloignée de la trace) */
+	private static function positionByTime(array $exif, array $match): ?array
+	{
+		$raw = (string) ($exif['EXIF']['DateTimeOriginal'] ?? $exif['EXIF']['DateTimeDigitized'] ?? $exif['IFD0']['DateTime'] ?? '');
+
+		if (!preg_match('/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/', $raw, $d) || $d[1] === '0000') {
+			return null;
+		}
+
+		// Le décalage horaire enregistré par l'appareil porte, selon la version de PHP, le nom OffsetTimeOriginal ou une étiquette numérique
+		$camOff = (string) ($exif['EXIF']['OffsetTimeOriginal'] ?? $exif['EXIF']['UndefinedTag:0x9011'] ?? '');
+
+		$local = $d[1] . '-' . $d[2] . '-' . $d[3] . ' ' . $d[4] . ':' . $d[5] . ':' . $d[6];
+
+		try {
+			if ($match['off'] !== null) {
+				// Décalage donné dans la balise (heures par rapport à l'UTC)
+				$ts = (new \DateTimeImmutable($local, new \DateTimeZone('UTC')))->getTimestamp() - (int) round($match['off'] * 3600);
+			} elseif (preg_match('/^[+-]\d{2}:\d{2}$/', $camOff)) {
+				// Décalage enregistré par l'appareil
+				$ts = (new \DateTimeImmutable($local . ' ' . $camOff))->getTimestamp();
+			} else {
+				// Fuseau horaire du site Joomla (heure d'été comprise)
+				$tz = (string) Factory::getApplication()->get('offset', 'UTC');
+				$ts = (new \DateTimeImmutable($local, new \DateTimeZone($tz !== '' ? $tz : 'UTC')))->getTimestamp();
+			}
+		} catch (\Throwable $e) {
+			return null;
+		}
+
+		$pts = $match['pts'];
+		$n   = \count($pts);
+		$gap = (int) $match['gap'];
+
+		if ($ts < $pts[0][0] - $gap || $ts > $pts[$n - 1][0] + $gap) {
+			return null;
+		}
+
+		if ($ts <= $pts[0][0]) {
+			return [$pts[0][1], $pts[0][2]];
+		}
+
+		if ($ts >= $pts[$n - 1][0]) {
+			return [$pts[$n - 1][1], $pts[$n - 1][2]];
+		}
+
+		// Recherche dichotomique du dernier point au plus tôt à l'heure de la photo, puis interpolation avec le suivant
+		$lo = 0;
+		$hi = $n - 1;
+		while ($hi - $lo > 1) {
+			$mid = ($lo + $hi) >> 1;
+			if ($pts[$mid][0] <= $ts) {
+				$lo = $mid;
+			} else {
+				$hi = $mid;
+			}
+		}
+
+		$span = $pts[$hi][0] - $pts[$lo][0];
+		$f    = $span > 0 ? ($ts - $pts[$lo][0]) / $span : 0.0;
+
+		return [$pts[$lo][1] + ($pts[$hi][1] - $pts[$lo][1]) * $f, $pts[$lo][2] + ($pts[$hi][2] - $pts[$lo][2]) * $f];
 	}
 }

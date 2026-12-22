@@ -11,7 +11,7 @@ namespace Perlimpinpin\Plugin\Content\Gpxtm\Helper;
 // Empêche l'accès direct au fichier
 \defined('_JEXEC') or die;
 
-use Joomla\CMS\Http\HttpFactory;
+use Joomla\Http\HttpFactory;
 
 /**
  * Altitudes du terrain (IGN) pour la correction facultative « eleign ».
@@ -140,6 +140,11 @@ final class Elevation
 	 */
 	private static function readTracks(string $gpxFile): array
 	{
+		// Les déclarations d'entités n'ont pas leur place dans un fichier GPX
+		if (stripos((string) @file_get_contents($gpxFile), '<!ENTITY') !== false) {
+			return [];
+		}
+
 		$xml = @simplexml_load_file($gpxFile, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
 
 		if ($xml === false) {
@@ -220,7 +225,8 @@ final class Elevation
 				. '&resource=' . self::RESOURCE . '&delimiter=' . rawurlencode(',') . '&zonly=true';
 
 			try {
-				$response = HttpFactory::getHttp(['timeout' => 10])->get($url, [], 10);
+				$http     = (new HttpFactory())->getHttp(['timeout' => 10]);
+				$response = $http->get($url, [], 10);
 
 				if ($response->getStatusCode() !== 200) {
 					self::$detail = 'HTTP ' . $response->getStatusCode();

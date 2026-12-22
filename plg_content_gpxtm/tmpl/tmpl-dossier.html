@@ -34,6 +34,8 @@
 
     mapEl.addEventListener("gpxtm:tracks", function (event) {
         var G = window.GPXTM, tr = G.tr, tracks = event.detail.tracks;
+        // Variable tracktable=1 : tableau triable et filtrable (activité, difficulté, nom, date, durée)
+        if (G.trackTable && event.detail.instance && event.detail.instance.el.dataset.tracktable === "1") { G.trackTable(event.detail.instance, box); return; }
         var base = wrap.getAttribute("data-base") || "";
         var total = 0, up = 0, down = 0;
 

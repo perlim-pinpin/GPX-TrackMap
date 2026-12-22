@@ -206,10 +206,16 @@
 
 		all = all.filter(function (s) { return s.box !== box; });
 		all.push(st);
+		if (selOn(inst)) { bindSelect(st); }
 		draw(st);
 	}
 
 	function draw(st) {
+		drawRaw(st);
+		if (st.inst.chartSel) { placeBands(st.inst); }
+	}
+
+	function drawRaw(st) {
 		var cv = st.cv, box = st.box, w = cv.clientWidth || box.clientWidth || 600;
 		var h = box.clientHeight - (st.bar.childNodes.length ? st.bar.offsetHeight : 0);
 		if (!(h > 80)) { h = 200; }
@@ -372,6 +378,114 @@
 		}
 	}
 
+
+	// ---- Sélection d'un tronçon : on tire sur le graphique, on obtient distance, dénivelé et pente moyenne ----
+	function fmtN(v, d) { return Number(v).toLocaleString(CFG.lang || undefined, { maximumFractionDigits: d, minimumFractionDigits: d }); }
+	function selOn(inst) { return (inst.options || {}).chartselect === true; }
+
+	function selStats(st, a, b) {
+		var i = fol(st), t;
+		if (i < 0 || !st.tracks[i]) { i = -1; st.tracks.forEach(function (tt, j) { if (i < 0 && has(tt, 'h')) { i = j; } }); }
+		if (i < 0) { return null; }
+		t = st.tracks[i];
+		var pts = t.pts.filter(function (p) { return p.x >= a && p.x <= b; });
+		if (pts.length < 2) { return null; }
+		var p0 = pts[0], p1 = pts[pts.length - 1], d = p1.x - p0.x, r = { dist: d, pts: pts, name: st.tracks.length > 1 ? name(st, t, i) : '' };
+		if (typeof p0.h === 'number' && typeof p1.h === 'number') {
+			r.h0 = p0.h; r.h1 = p1.h;
+			r.slope = d > 0 ? (p1.h - p0.h) / (d * 1000) * 100 : 0;
+			if (typeof p0.g === 'number' && typeof p1.g === 'number') {
+				r.gain = p1.g - p0.g; r.loss = p1.l - p0.l;
+			} else {
+				r.gain = 0; r.loss = 0;
+				for (var k = 1; k < pts.length; k++) { var dh = pts[k].h - pts[k - 1].h; if (dh > 0) { r.gain += dh; } else { r.loss -= dh; } }
+			}
+		}
+		return r;
+	}
+
+	function selText(r) {
+		var parts = [fmtN(r.dist, 2) + ' ' + UNITS.x];
+		if (r.gain !== undefined) {
+			parts.push('+' + Math.round(r.gain) + ' ' + UNITS.h + ' / -' + Math.round(r.loss) + ' ' + UNITS.h);
+			parts.push((T.slopeavg || 'Pente moyenne') + ' ' + (Math.round(r.slope * 10) > 0 ? '+' : '') + fmtN(Math.round(r.slope * 10) === 0 ? 0 : r.slope, 1) + ' ' + UNITS.s);
+			parts.push(Math.round(r.h0) + ' \u2192 ' + Math.round(r.h1) + ' ' + UNITS.h);
+		}
+		return (r.name ? r.name + ' : ' : '') + (T.selection || 'Tronçon') + ' : ' + parts.join(' \u00b7 ');
+	}
+
+	function placeBands(inst) {
+		var sel = inst.chartSel;
+		all.forEach(function (o) {
+			if (o.inst !== inst || !o.band) { return; }
+			var L = o.layout;
+			if (!sel || !L || !(L.xs > 0) || !document.body.contains(o.box)) { o.band.style.display = 'none'; o.info.style.display = 'none'; return; }
+			var x0 = L.padL + sel.a / L.xs * L.pw, x1 = L.padL + sel.b / L.xs * L.pw;
+			o.band.style.cssText = 'display:block;left:' + (o.cv.offsetLeft + x0) + 'px;width:' + Math.max(1, x1 - x0) + 'px;top:' + (o.cv.offsetTop + L.padT) + 'px;height:' + L.ph + 'px';
+			if (sel.owner === o) {
+				o.info.textContent = sel.text;
+				o.info.style.cssText = 'display:block;left:' + (o.cv.offsetLeft + L.padL + 4) + 'px;top:' + (o.cv.offsetTop + L.padT + 2) + 'px';
+			} else { o.info.style.display = 'none'; }
+		});
+	}
+
+	function clearSel(inst) {
+		inst.chartSel = null;
+		placeBands(inst);
+		if (inst.clearHighlight) { inst.clearHighlight(); }
+	}
+
+	function applySel(st, a, b) {
+		var lo = Math.min(a, b), hi = Math.max(a, b), r = selStats(st, lo, hi);
+		if (!r) { return; }
+		st.inst.chartSel = { a: r.pts[0].x, b: r.pts[r.pts.length - 1].x, owner: st, text: selText(r) };
+		placeBands(st.inst);
+		if (st.inst.highlight) { st.inst.highlight(r.pts, esc(st.inst.chartSel.text)); }
+	}
+
+	function bindSelect(st) {
+		var cv = st.cv, inst = st.inst, dragging = false, moved = false, a = 0;
+		var band = document.createElement('div'), info = document.createElement('div');
+		band.className = 'gpxtm-chartband'; info.className = 'gpxtm-chartinfo';
+		st.box.appendChild(band); st.box.appendChild(info);
+		st.band = band; st.info = info;
+		cv.style.userSelect = 'none'; cv.style.webkitUserSelect = 'none';
+		function distAt(e) {
+			var L = st.layout, r = cv.getBoundingClientRect(), x = Math.max(L.padL, Math.min(L.padL + L.pw, e.clientX - r.left));
+			return (x - L.padL) / L.pw * L.xs;
+		}
+		var pe = !!global.PointerEvent, evs = pe ? ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] : ['mousedown', 'mousemove', 'mouseup', 'mouseleave'];
+		cv.addEventListener(evs[0], function (e) {
+			var L = st.layout;
+			if ((e.button !== undefined && e.button !== 0) || !L || !(L.xs > 0)) { return; }
+			var x = e.clientX - cv.getBoundingClientRect().left;
+			if (x < L.padL || x > L.padL + L.pw) { return; }
+			dragging = true; moved = false; a = distAt(e);
+			if (pe && cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (err) { /* sans capture */ } }
+		});
+		cv.addEventListener(evs[1], function (e) {
+			if (!dragging) { return; }
+			var b = distAt(e);
+			if (moved || Math.abs(b - a) > st.layout.xs * 0.01) { moved = true; applySel(st, a, b); }
+		});
+		cv.addEventListener(evs[2], function (e) {
+			if (!dragging) { return; }
+			dragging = false;
+			if (moved) { applySel(st, a, distAt(e)); } else { clearSel(inst); }
+		});
+		cv.addEventListener(evs[3], function () { dragging = false; });
+	}
+
+	// Place la barre verticale de tous les graphiques d'une carte à la distance dist (km) : utilisé par la lecture du parcours
+	function cursorAt(inst, dist) {
+		all.forEach(function (o) {
+			if (o.inst !== inst || !o.layout || !o.cur || !document.body.contains(o.box)) { return; }
+			var L = o.layout, k = L.active[0], c = (k && styleOf(o, k).color) || (o.tracks[0] ? trackColor(o, o.tracks[0], 0) : fg0(o));
+			if (!(L.xs > 0)) { o.cur.style.display = 'none'; return; }
+			placeCursor(o, L.padL + dist / L.xs * L.pw, c);
+		});
+	}
+
 	// Crée tous les graphiques demandés pour une carte
 	function initAll(inst) {
 		loadCfg();
@@ -395,5 +509,5 @@
 		});
 	}
 
-	global.GPXTMCharts = { initAll: initAll, init: init, refresh: refresh };
+	global.GPXTMCharts = { initAll: initAll, init: init, refresh: refresh, cursorAt: cursorAt, cursorOff: hideCursors };
 })(window);

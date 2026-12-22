@@ -5,6 +5,7 @@
 .gpxtm-icon.gpxtm-start, .gpxtm-icon.gpxtm-finish { width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px !important; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,.6); }
 .gpxtm-icon.gpxtm-start { background: #2e9e44; }
 .gpxtm-icon.gpxtm-finish { background: #d9302c; }
+.gpxtm-icon.gpxtm-wcl { display: flex; align-items: center; justify-content: center; width: 24px !important; height: 24px !important; background: #d9534f; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,.6); cursor: pointer; }
 .gpxtm-icon.gpxtm-photo { display: flex; align-items: center; justify-content: center; width: 22px !important; height: 22px !important; background: #1a73e8; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px rgba(0,0,0,.6); }
 .gpxtm-pin { background: none; border: 0; }
 .gpxtm-pop td { padding: 0 .6em 0 0; vertical-align: top; }
@@ -34,13 +35,51 @@
 .gpxtm-sel { filter: drop-shadow(0 0 4px #1a73e8) drop-shadow(0 0 2px #1a73e8); z-index: 1000 !important; }
 
 /* Barre verticale qui suit la souris sur les graphiques */
+.gpxtm-chartband { display: none; position: absolute; pointer-events: none; z-index: 1; background: rgba(255, 212, 0, .28); border-left: 1px solid rgba(200, 140, 0, .9); border-right: 1px solid rgba(200, 140, 0, .9); box-sizing: border-box; }
+.gpxtm-chartinfo { display: none; position: absolute; pointer-events: none; z-index: 3; font: 11px/1.3 sans-serif; padding: 2px 6px; border-radius: 3px; background: rgba(255, 255, 255, .92); color: #000; border: 1px solid rgba(200, 140, 0, .9); max-width: 90%; }
 .gpxtm-chartcursor { display: none; position: absolute; width: 2px; margin-left: -1px; pointer-events: none; z-index: 2; border-radius: 1px; }
 
-/* Informations de chaque trace au-dessus de la carte (div <mapid>trackinfo) */
-.gpxtm-trackinfo { display: flex; flex-direction: column; gap: .3em; margin: 0 auto .5em; max-width: 100%; font-size: .8em; }
+/* Cadres au-dessus de la carte (div <mapid>trackinfo) : « Parcours » (données, couleur de la trace) à gauche et « Difficulté » (couleur du niveau) à droite.
+   Un seul cadre occupe toute la largeur ; sous 600 px de large, les cadres passent l'un sous l'autre (données au-dessus). */
+.gpxtm-trackinfo { display: block; margin: 0 auto .6em; max-width: 100%; font-size: .85em; }
 .gpxtm-trackinfo[hidden] { display: none; }
-.gpxtm-trk { display: flex; flex-wrap: wrap; align-items: center; border-left: 4px solid #888; padding: .15em .6em; }
-.gpxtm-titem { padding-right: 1.2em; white-space: nowrap; }
+.gpxtm-top { display: flex; flex-wrap: wrap; align-items: stretch; gap: 14px; width: 100%; }
+.gpxtm-top > .gpxtm-box { flex: 1 1 0; min-width: 280px; }
+.gpxtm-box { box-sizing: border-box; background: #fff; color: #1c2430; border: 2px solid #3e90c7; border-radius: 14px; padding: 10px 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.gpxtm-data { border-color: var(--tc, #3e90c7); }
+/* Données du parcours sans liseré (infoframe=0) : ni cadre, ni fond, ni ombre */
+.gpxtm-box.gpxtm-plain { border: 0; background: transparent; box-shadow: none; padding: 10px 0; color: inherit; }
+.gpxtm-diff { border-color: var(--lc, #2e9e4f); display: flex; flex-direction: column; justify-content: center; }
+.gpxtm-diffwarn { border-color: #e0a800; background: #fff8e1; }
+.gpxtm-bt { font-size: .85em; text-transform: uppercase; letter-spacing: .06em; color: #667284; margin-bottom: 4px; }
+.gpxtm-dtrk + .gpxtm-dtrk { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e3e8ee; }
+.gpxtm-dmany { border-left: 4px solid var(--tc, #888); padding-left: 9px; }
+.gpxtm-dname { font-weight: 650; margin-bottom: 4px; }
+.gpxtm-dtext { color: #44505e; margin-bottom: 4px; }
+.gpxtm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 14px; }
+.gpxtm-tile { border-left: 4px solid var(--tc, #3e90c7); padding: 1px 0 1px 9px; }
+.gpxtm-tile small { display: block; font-size: .85em; color: #667284; }
+.gpxtm-tile b { font-size: 1.15em; font-weight: 650; white-space: nowrap; }
+/* Niveau : activité, pastille « Difficulté … » et score sur la même ligne (ils passent à la ligne quand la place manque), échelle dessous */
+.gpxtm-dlevel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gpxtm-dlevel > .gpxtm-dname { align-self: stretch; text-align: center; margin-bottom: 0; }
+.gpxtm-dscale { align-self: stretch; }
+.gpxtm-dtop { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
+.gpxtm-dnum { font-size: 2.3em; font-weight: 700; line-height: 1; color: var(--lc, #2e9e4f); }
+.gpxtm-dlevel[data-l="1"] .gpxtm-dnum { color: #b88f00; }
+.gpxtm-pill { display: inline-block; padding: 4px 14px; border-radius: 999px; background: var(--lc, #2e9e4f); color: #fff; font-weight: 600; font-size: 1.1em; }
+.gpxtm-dlevel[data-l="1"] .gpxtm-pill { color: #1c2430; }
+.gpxtm-dwho { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.gpxtm-stars { display: inline-flex; gap: 1px; font-size: 1.7em; line-height: 1; white-space: nowrap; }
+.gpxtm-star { color: #d9d9d9; }
+.gpxtm-star.on { color: var(--lc, #2e9e4f); }
+.gpxtm-dact { color: var(--lc, #2e9e4f); font-size: 1.5em; font-weight: 800; line-height: 1.15; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.gpxtm-dlevel[data-l="1"] .gpxtm-dact { color: #b88f00; }
+.gpxtm-scale { position: relative; display: flex; gap: 3px; margin: 12px 0 4px; }
+.gpxtm-scale i { flex: 1; height: 14px; border-radius: 7px; }
+.gpxtm-mark { position: absolute; top: -10px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid #1c2430; transform: translateX(-50%); }
+.gpxtm-ticks { display: flex; gap: 3px; font-size: .72em; color: #667284; }
+.gpxtm-ticks span { flex: 1; text-align: center; white-space: nowrap; }
 
 /* Pas de cadre de focus (jaune ou autre, selon le gabarit du site) autour des traces et marqueurs cliqués */
 .gpxtm-map .leaflet-interactive:focus,
@@ -48,3 +87,80 @@
 .gpxtm-map svg:focus,
 .gpxtm-map .leaflet-marker-icon:focus,
 .gpxtm-map .leaflet-pane:focus { outline: none !important; box-shadow: none !important; }
+
+/* Tableau des traces d'un dossier (tracktable=1) */
+.gpxtm-ttablehost { margin: 10px 0; }
+.gpxtm-ttable { box-sizing: border-box; width: 100%; border: 2px solid var(--tc, #3e90c7); border-radius: 14px; padding: 8px 12px 10px; background: #fff; color: #1c2430; font-size: .9em; }
+.gpxtm-tbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 8px; }
+.gpxtm-tbar input, .gpxtm-tbar select { box-sizing: border-box; max-width: 100%; padding: 5px 8px; border: 1px solid #b9c2cc; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+.gpxtm-tbar input { flex: 1 1 180px; min-width: 140px; }
+.gpxtm-tcount { margin-left: auto; color: #5d6b79; white-space: nowrap; }
+.gpxtm-tscroll { overflow-x: auto; }
+.gpxtm-ttable table { width: 100%; border-collapse: collapse; }
+.gpxtm-ttable th, .gpxtm-ttable td { padding: .35em .5em; border-bottom: 1px solid #e3e8ee; text-align: left; vertical-align: middle; }
+.gpxtm-ttable .num { text-align: right; white-space: nowrap; }
+.gpxtm-ttable th { font-weight: 600; white-space: nowrap; }
+.gpxtm-ttable th button { all: unset; cursor: pointer; padding: 0; }
+.gpxtm-ttable th button:hover, .gpxtm-ttable th button:focus-visible { text-decoration: underline; }
+.gpxtm-ttable th[aria-sort="ascending"] button::after { content: " \25B2"; font-size: .7em; }
+.gpxtm-ttable th[aria-sort="descending"] button::after { content: " \25BC"; font-size: .7em; }
+.gpxtm-ttable .gpxtm-tsw { width: 1.6em; padding-right: 0; }
+.gpxtm-ttable .sw { display: inline-block; width: 1.2em; height: .5em; border-radius: 2px; vertical-align: middle; }
+.gpxtm-ttable tbody tr.pick { cursor: pointer; }
+.gpxtm-ttable tbody tr.pick:hover, .gpxtm-ttable tbody tr.pick:focus-visible, .gpxtm-ttable tbody tr.sel { background: rgba(128, 128, 128, .16); outline: none; }
+.gpxtm-ttable tr[hidden] { display: none; }
+.gpxtm-ttable .gpxtm-tname { font-weight: 600; }
+.gpxtm-ttable .gpxtm-tlink { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
+.gpxtm-ttable .gpxtm-tlink:hover, .gpxtm-ttable .gpxtm-tlink:focus-visible { text-decoration: underline; color: var(--tc, #1a73e8); }
+.gpxtm-ttable .gpxtm-stars { display: inline-flex; gap: 1px; font-size: 1.1em; line-height: 1; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+.gpxtm-ttable .gpxtm-star { display: inline-block; color: #d9d9d9; }
+.gpxtm-ttable .gpxtm-star.on { color: var(--lc, #2e9e4f); }
+.gpxtm-ttable .gpxtm-tdiff { white-space: nowrap; }
+.gpxtm-ttable .gpxtm-tidx { margin-left: .5em; font-weight: 600; color: #5d6b79; }
+.gpxtm-ttable tfoot td { font-weight: 600; border-bottom: 0; }
+.gpxtm-tnone { margin: .6em 0 .2em; color: #5d6b79; }
+@media (max-width: 640px) { .gpxtm-ttable { padding: 6px 8px 8px; font-size: .85em; } .gpxtm-tcount { margin-left: 0; width: 100%; } }
+
+.gpxtm-ttable td.gpxtm-test { color: #5d6b79; font-style: italic; }
+
+/* Lecture du parcours */
+.gpxtm-replay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 6px 0; padding: 6px 8px; border: 1px solid #ccd3da; border-radius: 6px; background: #f7f9fb; color: #1c2733; font: 13px/1.3 sans-serif; }
+.gpxtm-rplay { flex: 0 0 auto; width: 34px; height: 30px; border: 0; border-radius: 4px; background: #3e90c7; color: #fff; font-size: 14px; cursor: pointer; }
+.gpxtm-rrange { flex: 1 1 160px; min-width: 120px; margin: 0; }
+.gpxtm-rspeed { flex: 0 0 auto; padding: 3px 4px; }
+.gpxtm-rout { flex: 1 1 100%; font-variant-numeric: tabular-nums; }
+@media print { .gpxtm-replay { display: none !important; } }
+
+/* Feuille « Imprimer / PDF » (A4) */
+.gpxtm-printsheet { position: fixed; inset: 0; z-index: 100000; background: #e9ecef; overflow: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.gpxtm-printsheet, .gpxtm-printsheet * { box-sizing: border-box; }
+.gpxtm-pbar { position: sticky; top: 0; z-index: 3; display: flex; gap: 8px; justify-content: center; padding: 8px 12px; background: #2b3a4a; }
+.gpxtm-pbar button { padding: 6px 14px; border: 0; border-radius: 4px; background: #3e90c7; color: #fff; font: inherit; cursor: pointer; }
+.gpxtm-pbar button.gpxtm-pclose { background: #6c7a89; }
+.gpxtm-ppage { width: 21cm; margin: 16px auto; padding: 12mm; background: #fff; color: #000; box-shadow: 0 2px 12px rgba(0, 0, 0, .25); font-size: 14px; line-height: 1.35; }
+.gpxtm-ptitle { margin: 0 0 2px; font-size: 22px; line-height: 1.2; color: #000; }
+.gpxtm-pdate { margin: 0 0 8px; font-size: 12px; color: #5d6b79; }
+.gpxtm-pmap { width: 100%; height: 11cm; margin: 0 0 8px; }
+.gpxtm-pmap > * { width: 100% !important; height: 11cm !important; max-width: none !important; margin: 0 !important; }
+.gpxtm-pmap .leaflet-bar, .gpxtm-pmap .leaflet-control-layers, .gpxtm-pmap .leaflet-control-zoom { display: none !important; }
+.gpxtm-pblock { margin: 0 0 8px; break-inside: avoid; page-break-inside: avoid; }
+.gpxtm-pcharts > .gpxtm-pblock > * { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; }
+.gpxtm-phead { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; margin: 0 0 8px; }
+.gpxtm-phtxt { min-width: 0; flex: 1 1 auto; }
+.gpxtm-pscan { margin-top: 6px; font-size: 12px; font-weight: 600; }
+.gpxtm-purl { font-size: 10px; color: #5d6b79; word-break: break-all; }
+.gpxtm-pqrimg { flex: 0 0 2.8cm; width: 2.8cm; height: 2.8cm; }
+.gpxtm-pqrimg svg { display: block; width: 100%; height: 100%; }
+@media screen { body.gpxtm-printing { overflow: hidden; } }
+@media print {
+	@page { size: A4 portrait; margin: 12mm; }
+	body.gpxtm-printing > *:not(.gpxtm-printsheet) { display: none !important; }
+	body.gpxtm-printing { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+	.gpxtm-printsheet { position: static; overflow: visible; background: #fff; }
+	.gpxtm-pbar { display: none !important; }
+	.gpxtm-ppage { width: auto; margin: 0; padding: 0; box-shadow: none; }
+}
+
+/* Fenêtre des photos de la carte : elle prend la largeur de sa grille de vignettes, même si le thème du site fixe la largeur des fenêtres Leaflet */
+.gpxtm-photopop .leaflet-popup-content { width: auto !important; min-width: 0 !important; max-width: none !important; margin: 12px 26px 12px 12px; }
+.gpxtm-photopop .leaflet-popup-content img { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
