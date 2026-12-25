@@ -164,3 +164,9 @@
 /* Fenêtre des photos de la carte : elle prend la largeur de sa grille de vignettes, même si le thème du site fixe la largeur des fenêtres Leaflet */
 .gpxtm-photopop .leaflet-popup-content { width: auto !important; min-width: 0 !important; max-width: none !important; margin: 12px 26px 12px 12px; }
 .gpxtm-photopop .leaflet-popup-content img { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+
+/* Photos sous la carte : coins arrondis (variable photo_radius) */
+.gpxtm-photos-round img { border-radius: var(--gpxtm-photo-radius, 0); }
+
+/* Photos sous la carte : un clic les agrandit, le pointeur le montre */
+.gpxtm-photos .gpxtmcol img { cursor: pointer; }

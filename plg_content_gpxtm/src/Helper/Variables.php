@@ -82,7 +82,7 @@ final class Variables
 				'tab'   => 'charts',
 				'rows'  => [
 					['js', 'Bestaetigung', 'bool', 'true', 'Demande au visiteur s’il accepte le chargement de contenus externes (images de cartes et éventuellement scripts)', null, null],
-					['js', 'Doclang', 'str', '"auto"', 'Langue des textes de la carte et des graphiques', ['"auto"', '"de"', '"en"', '"fr"', '"es"', '"it"', '"nl"'], null],
+					['js', 'Doclang', 'str', '"auto"', 'Langue des textes de la carte et des graphiques', ['"auto"', '"de"', '"en"', '"fr"', '"es"', '"it"', '"nl"', '"pl"', '"ru"', '"ar"', '"uk"', '"pt"'], null],
 					['js', 'Unit', 'str', '"si"', 'Unités : m/km (si), mile/ft et température en °F (us), mile/ft (en), NM/ft (air), sm/ft (water)', ['"si"', '"us"', '"en"', '"air"', '"water"'], null],
 					['js', 'Linktarget', 'str', '""', 'Ouverture des liens : "" = fenêtre actuelle, "popup" = fenêtre popup, autre texte = nouvelle fenêtre ou nouvel onglet (le texte est utilisé comme attribut target)', ['""', '"popup"', '"nom_de_cible"'], null],
 					['js', 'Popup_Pars', 'str', '"width=900,height=790,screenX=970,screenY=0,status=yes,scrollbars=yes"', 'Paramètres de la fenêtre popup (avec Linktarget="popup")', null, null],
@@ -339,6 +339,7 @@ final class Variables
 					['plg', 'showimages', 'pbool', null, 'Affiche sous la carte les photos portant le nom du fichier GPX', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'imgwidth', 'pstr', null, 'Largeur de chaque photo sous la carte : 50% (2 par ligne), 33% (3 par ligne), 25% (4 par ligne), 300px…', null, 'valeur par défaut : 50%'],
 					['plg', 'imgheight', 'pstr', null, 'Hauteur de chaque photo (ex. 200px) : les photos sont alors recadrées à cette hauteur ; vide = hauteur automatique', null, 'valeur par défaut : vide (automatique)'],
+					['plg', 'photo_radius', 'pstr', null, 'Rayon des coins arrondis des photos sous la carte, en pixels (0 à 60 ; 0 = angles droits)', null, 'valeur par défaut : 0'],
 					['plg', 'geoimg', 'pbool', null, 'Affiche sur la carte les photos contenant des coordonnées GPS', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'photomap', 'pbool', null, 'Carte de photos sans fichier GPX : le contenu de la balise est un dossier de photos (dans le dossier des photos) ; les photos qui ont des coordonnées GPS sont placées sur la carte', null, 'valeur par défaut : non ; ex. photomap=1'],
 					['plg', 'photomatch', 'pbool', null, 'Place sur la carte les photos sans GPS d’après leur heure de prise de vue, comparée à l’heure des points de la trace (nécessite geoimg=1 et une trace avec des heures sur les points ; la durée estimée Esttime ne sert pas à cela)', null, 'valeur par défaut : réglage de l’administration (0)'],
@@ -565,7 +566,7 @@ final class Variables
 		}
 		foreach (['printbutton', 'printqr', 'printurl', 'printtitle', 'replay', 'replayduration', 'replayauto', 'replayspeed', 'esttime', 'estspeed', 'estclimb', 'chartselect', 'wpcluster', 'downloadgpx', 'downloadtext', 'downloadcolor', 'difcolors', 'profilecolor', 'satprofile', 'showelevation', 'showslope', 'showspeed',
 			'showcombined', 'combcurves', 'eleloop', 'eleign', 'smoothele', 'smoothslope', 'smoothspeed', 'showimages', 'geoimg', 'recenter', 'mapstyle', 'maps', 'map_width', 'map_height', 'cmap_width', 'cmap_height', 'showtrackinfo', 'showclickalt',
-			'imgwidth', 'imgheight', 'sigplus', 'sigplus_folder', 'sigplus_params', 'sigplus_loop'] as $name) {
+			'imgwidth', 'imgheight', 'photo_radius', 'sigplus', 'sigplus_folder', 'sigplus_params', 'sigplus_loop'] as $name) {
 			$hints[$name] ??= $known[$name] ?? $name;
 		}
 

@@ -1,5 +1,37 @@
 # Journal des modifications
 
+## 2.35.0 (2026-12)
+### Ajouts
+- Photos sans GPS (photomatch=1 avec geoimg=1) : les photos du dossier de la trace peuvent maintenant porter n'importe quel nom (jpg, jpeg, png, webp), et plus seulement le nom du fichier GPX suivi d'un numéro ; celles qui portent le nom du GPX restent en premier, 200 photos au plus. Sans photomatch, la règle de nommage ne change pas. Texte d'aide et réglage mis à jour dans les 11 langues (traductions autres que français et anglais par Claude, à faire relire).
+
+## 2.34.3 (2026-12)
+### Ajouts
+- Galerie des photos : les infobulles et les libellés des flèches et de la croix (Fermer, Photo précédente, Photo suivante) sont traduits dans les 11 langues du plugin. Les traductions autres que le français et l'anglais sont de Claude (IA), à faire relire.
+
+## 2.34.2 (2026-12)
+### Ajouts
+- Photos sous la carte (showimages) et photos des fenêtres de la carte : le clic ouvre maintenant une galerie. Les photos du même groupe se parcourent avec les flèches à l'écran, les touches gauche et droite du clavier, un clic sur la photo (suivante) ou un glissement du doigt ; un compteur (3 / 12) est affiché ; la croix, le fond ou la touche Échap ferment la fenêtre.
+
+## 2.34.1 (2026-12)
+### Ajouts
+- Photos sous la carte (showimages) : le pointeur devient une main au survol, puisqu'un clic agrandit la photo (règle ajoutée à la feuille de style du plugin).
+
+## 2.34.0 (2026-12)
+### Ajouts
+- Nouvelle variable photo_radius (réglage « Coins arrondis des photos (px) » de l'onglet Photos) : arrondit les coins des photos affichées sous la carte, de 0 à 60 pixels (0 = angles droits, comportement inchangé par défaut). Fonctionne aussi pour les photos de la galerie SIG-Plus affichées sous la carte. Textes et onglet Variables mis à jour dans les 11 langues ; les nouveaux textes des langues autres que le français et l'anglais sont de Claude (IA), à faire relire.
+
+## 2.33.0 (2026-12)
+### Ajouts
+- Nouvelle langue : portugais du Portugal (pt-PT). L'interface d'administration, l'aide et les textes de la carte et des graphiques sont traduits (1 113 textes) ; la langue s'ajoute à la liste « Langue des textes de la carte et des graphiques ». Traduction faite par Claude (IA), à faire relire par un locuteur natif.
+
+## 2.32.0 (2026-12)
+### Ajouts
+- Nouvelle langue : ukrainien (uk-UA). L'interface d'administration, l'aide et les textes de la carte et des graphiques sont traduits (1 113 textes) ; la langue s'ajoute à la liste « Langue des textes de la carte et des graphiques ». Traduction faite par Claude (IA), à faire relire par un locuteur natif.
+
+## 2.31.0 (2026-12)
+### Ajouts
+- Nouvelles langues : italien (it-IT), polonais (pl-PL), russe (ru-RU) et arabe (ar-AA). L'interface d'administration, l'aide et les textes de la carte et des graphiques sont traduits (1 113 textes par langue) ; ces langues s'ajoutent à la liste « Langue des textes de la carte et des graphiques ». Traductions faites par Claude (IA), à faire relire par des locuteurs natifs ; l'arabe est écrit de droite à gauche et n'a pas été vérifié sur un site réel.
+
 ## 2.30.4 (2026-12)
 ### Sécurité
 - Sécurité : les remarques de diagnostic (dossier de photos introuvable, erreur de SIG-Plus, fichier GPX absent, altitudes IGN) ne sont plus écrites dans le code source de la page pour les visiteurs : le commentaire HTML et l'encadré orange sont réservés aux administrateurs connectés. Aucun changement d'affichage pour les visiteurs.

@@ -10,7 +10,7 @@
 
 	var L = global.L;
 	if (!L) { return; }
-	var JS_VERSION = '2.30.4';
+	var JS_VERSION = '2.35.0';
 
 	// La configuration (langue, textes) est écrite dans la page après le chargement du script : relue au démarrage
 	var CFG = {}, T = {};
@@ -1764,31 +1764,71 @@
 		Array.prototype.forEach.call(document.querySelectorAll('.gpxtm-map'), build);
 	}
 	// Agrandissement des photos dans la page (fenêtre superposée) : photos de la carte et photos sous la carte.
-	// Clic ou touche Échap pour fermer. Écouteur en phase de capture : les fenêtres de Leaflet bloquent la propagation des clics.
-	function gpxtmLightbox(src, caption) {
-		var box = document.createElement('div');
+	// Les photos d'un même groupe (sous la carte, ou dans une même fenêtre de la carte) forment une galerie :
+	// flèches à l'écran, touches gauche et droite, glissement du doigt. Clic sur le fond, sur la croix ou touche Échap pour fermer.
+	// Écouteur en phase de capture : les fenêtres de Leaflet bloquent la propagation des clics.
+	function gpxtmLightbox(items, start) {
+		var cur = start, box = document.createElement('div');
 		box.setAttribute('role', 'dialog');
 		box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2vh 2vw;cursor:zoom-out';
 		var img = document.createElement('img');
-		img.src = src;
-		img.alt = caption || '';
-		img.style.cssText = 'max-width:96vw;max-height:88vh;width:auto;height:auto;object-fit:contain;box-shadow:0 0 20px #000';
+		img.style.cssText = 'max-width:90vw;max-height:84vh;width:auto;height:auto;object-fit:contain;box-shadow:0 0 20px #000;cursor:default';
 		box.appendChild(img);
-		if (caption) {
-			var cap = document.createElement('div');
-			cap.textContent = caption;
-			cap.style.cssText = 'color:#fff;margin-top:.6em;font:16px Arial,sans-serif;text-align:center';
-			box.appendChild(cap);
+		var cap = document.createElement('div');
+		cap.style.cssText = 'color:#fff;margin-top:.6em;font:16px Arial,sans-serif;text-align:center';
+		box.appendChild(cap);
+		var cnt = document.createElement('div');
+		cnt.style.cssText = 'color:#ccc;margin-top:.3em;font:13px Arial,sans-serif;text-align:center';
+		box.appendChild(cnt);
+		function btn(txt, css, label) {
+			var e = document.createElement('div');
+			e.textContent = txt;
+			e.setAttribute('role', 'button');
+			e.setAttribute('aria-label', label);
+			e.title = label;
+			e.style.cssText = 'position:absolute;color:#fff;font:Arial,sans-serif;user-select:none;cursor:pointer;' + css;
+			box.appendChild(e);
+			return e;
 		}
-		var x = document.createElement('div');
-		x.textContent = '\u00d7';
-		x.style.cssText = 'position:absolute;top:8px;right:18px;color:#fff;font:36px/1 Arial,sans-serif';
-		box.appendChild(x);
+		var x = btn('\u00d7', 'top:8px;right:18px;font-size:36px;line-height:1', tr('lbClose', 'Close'));
+		var prev = btn('\u2039', 'left:10px;top:50%;margin-top:-30px;font-size:64px;line-height:60px;padding:0 10px;background:rgba(0,0,0,.35);border-radius:8px', tr('lbPrev', 'Previous photo'));
+		var next = btn('\u203a', 'right:10px;top:50%;margin-top:-30px;font-size:64px;line-height:60px;padding:0 10px;background:rgba(0,0,0,.35);border-radius:8px', tr('lbNext', 'Next photo'));
+		function show(i) {
+			cur = (i + items.length) % items.length;
+			img.src = items[cur].src;
+			img.alt = items[cur].cap || '';
+			cap.textContent = items[cur].cap || '';
+			cnt.textContent = items.length > 1 ? (cur + 1) + ' / ' + items.length : '';
+		}
+		function go(d) { if (items.length > 1) { show(cur + d); } }
 		function close() { document.removeEventListener('keydown', onKey, true); if (box.parentNode) { box.parentNode.removeChild(box); } }
-		function onKey(ev) { if (ev.key === 'Escape') { close(); } }
+		function onKey(ev) {
+			if (ev.key === 'Escape') { close(); }
+			else if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(-1); }
+			else if (ev.key === 'ArrowRight') { ev.preventDefault(); go(1); }
+		}
+		if (items.length < 2) { prev.style.display = next.style.display = 'none'; }
+		prev.addEventListener('click', function (ev) { ev.stopPropagation(); go(-1); });
+		next.addEventListener('click', function (ev) { ev.stopPropagation(); go(1); });
+		x.addEventListener('click', close);
+		img.addEventListener('click', function (ev) { ev.stopPropagation(); go(1); });
 		box.addEventListener('click', close);
+		var tx = null;
+		box.addEventListener('touchstart', function (ev) { tx = ev.touches.length === 1 ? ev.touches[0].clientX : null; }, { passive: true });
+		box.addEventListener('touchend', function (ev) {
+			if (tx === null || !ev.changedTouches.length) { return; }
+			var dx = ev.changedTouches[0].clientX - tx; tx = null;
+			if (Math.abs(dx) > 50) { go(dx < 0 ? 1 : -1); }
+		}, { passive: true });
 		document.addEventListener('keydown', onKey, true);
+		show(start);
 		document.body.appendChild(box);
+	}
+	// Légende d'une photo : texte sous la photo, sinon texte alternatif (sauf le message d'erreur)
+	function gpxtmPhotoItem(img) {
+		var holder = img.parentNode, cap = '';
+		if (holder) { var d = holder.querySelector('.gpxtmbot, div'); cap = d ? d.textContent : ''; }
+		return { src: img.currentSrc || img.src, cap: cap || (img.alt && img.alt.indexOf('Image introuvable') !== 0 ? img.alt : '') };
 	}
 	document.addEventListener('click', function (ev) {
 		var t = ev.target && ev.target.closest ? ev.target.closest('a.gpxtm-zoom, .gpxtmcol img') : null;
@@ -1797,10 +1837,18 @@
 		if (!img) { return; }
 		ev.preventDefault();
 		ev.stopPropagation();
-		var cap = '';
-		var holder = img.parentNode;
-		if (holder) { var d = holder.querySelector('.gpxtmbot, div'); cap = d ? d.textContent : ''; }
-		gpxtmLightbox(img.currentSrc || img.src, cap || (img.alt && img.alt.indexOf('Image introuvable') !== 0 ? img.alt : ''));
+		// Galerie : photos du même groupe que la photo cliquée
+		var group = t.tagName === 'IMG' ? (t.closest('.gpxtm-photos') || t.closest('.gpxtmrow') || document) : (t.closest('.leaflet-popup-content') || t.parentNode || document);
+		var nodes = Array.prototype.slice.call(group.querySelectorAll(t.tagName === 'IMG' ? '.gpxtmcol img' : 'a.gpxtm-zoom'));
+		var items = [], at = 0;
+		nodes.forEach(function (n) {
+			var im = n.tagName === 'IMG' ? n : n.querySelector('img');
+			if (!im) { return; }
+			if (n === t) { at = items.length; }
+			items.push(gpxtmPhotoItem(im));
+		});
+		if (!items.length) { items.push(gpxtmPhotoItem(img)); at = 0; }
+		gpxtmLightbox(items, at);
 	}, true);
 
 	if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }

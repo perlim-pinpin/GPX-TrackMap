@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @version      2.30.4
+ * @version      2.35.0
  * @package      GPX-TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
@@ -42,7 +42,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	private const PHOTOMAP_MAX = 200;
 
 	private const PLUGIN_VARS = [
-		"showimages","photomap","imgwidth","imgheight","eleloop","eleign","sigplus","sigplus_folder","sigplus_params","sigplus_loop","geoimg","downloadgpx","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
+		"showimages","photomap","imgwidth","imgheight","photo_radius","eleloop","eleign","sigplus","sigplus_folder","sigplus_params","sigplus_loop","geoimg","downloadgpx","showelevation","tmpl","ctmpl","map_width","map_height","hpmap_width","mapstyle",
 		"hpmap_height","gpxpath","gpximagepath","usenavigator","phpLegende","phpFullscreenbutton","phpBestaetigung","satprofile","profilecolor",
 		"showslope","showspeed","difcolors","downloadtext","downloadcolor","showcombined","combcurves",
 		"spmap_width","spmap_height","vpmap_width","vpmap_height","cpmap_width","cpmap_height","cmap_width","cmap_height",
@@ -90,7 +90,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.30.4';
+	private const VERSION = '2.35.0';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -841,7 +841,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				if (\in_array(strtolower($value), ['none', 'auto', 'transparent'], true)) {
 					$value = '';
 				}
-			} elseif (\in_array($canonical, ['mapframe_width', 'mapframe_radius', 'chartframe_width', 'chartframe_radius', 'legendframe_width', 'legendframe_radius', 'legendbelowframe_width', 'legendbelowframe_radius', 'replayframe_width', 'replayframe_radius', 'infoframe_width', 'infoframe_radius', 'diffframe_width', 'diffframe_radius'], true)) {
+			} elseif (\in_array($canonical, ['mapframe_width', 'mapframe_radius', 'chartframe_width', 'chartframe_radius', 'legendframe_width', 'legendframe_radius', 'legendbelowframe_width', 'legendbelowframe_radius', 'replayframe_width', 'replayframe_radius', 'infoframe_width', 'infoframe_radius', 'diffframe_width', 'diffframe_radius', 'photo_radius'], true)) {
 				// Épaisseur ou rayon des coins en pixels : entier de 0 à 60
 				$value = (string) preg_replace('/[^0-9]/', '', $value);
 				if ($value === '') {
@@ -1323,7 +1323,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 
 			if ($pars->get("showimages") == 1 || $pars->get("geoimg") == 1 || $sigplusHtml !== "") {
 				$geotagged  = "\n<div hidden id=\"" . $mapid . "_img\">";
-				$showimages = "\n<div class=\"gpxtm-photos\"><div class=\"gpxtmrow\">\n";
+				// Coins arrondis des photos sous la carte (photo_radius, en pixels ; 0 = inchangé)
+				$photoRadius = max(0, min(60, (int) $pars->get("photo_radius", 0)));
+				$showimages = "\n<div class=\"gpxtm-photos" . ($photoRadius > 0 ? " gpxtm-photos-round\" style=\"--gpxtm-photo-radius:" . $photoRadius . "px" : "") . "\"><div class=\"gpxtmrow\">\n";
 
 				$this->photoNotes = [];
 				foreach ($photoMode ? $photoFolders : $algpx as $e) {
@@ -1537,7 +1539,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$keys   = ['dist' => 'DIST', 'alt' => 'ALT', 'gain' => 'GAIN', 'gainpos' => 'GAINPOS', 'lossneg' => 'LOSSNEG', 'slope' => 'SLOPE', 'slopeavg' => 'SLOPEAVG', 'slopeup' => 'SLOPEUP', 'slopedown' => 'SLOPEDOWN', 'speed' => 'SPEED', 'pace' => 'PACE', 'dur' => 'DUR', 'moving' => 'MOVING',
 					'elapsed' => 'ELAPSED', 'time' => 'TIME', 'start' => 'START', 'finish' => 'FINISH', 'hr' => 'HR', 'cad' => 'CAD', 'temp' => 'TEMP', 'coord' => 'COORD',
 					'avgspeed' => 'AVGSPEED', 'avgspeedmov' => 'AVGSPEEDMOV', 'avgpace' => 'AVGPACE', 'avgpacemov' => 'AVGPACEMOV', 'fullscreen' => 'FULLSCREEN',
-					'locate' => 'LOCATE', 'estdur' => 'ESTDUR', 'estTip' => 'ESTTIP', 'estFlat' => 'ESTFLAT', 'estTime' => 'ESTTIME', 'replayPlay' => 'REPLAYPLAY', 'replayPause' => 'REPLAYPAUSE', 'replaySpeed' => 'REPLAYSPEED', 'selection' => 'SELECTION', 'print' => 'PRINT', 'printGo' => 'PRINTGO', 'printClose' => 'PRINTCLOSE', 'printScan' => 'PRINTSCAN', 'printed' => 'PRINTED', 'recenter' => 'RECENTER', 'consentQ' => 'CONSENT_Q', 'consentNo' => 'CONSENT_NO', 'nodata' => 'NODATA', 'nophoto' => 'NOPHOTO', 'nomap' => 'NOMAP',
+					'locate' => 'LOCATE', 'lbClose' => 'LB_CLOSE', 'lbPrev' => 'LB_PREV', 'lbNext' => 'LB_NEXT', 'estdur' => 'ESTDUR', 'estTip' => 'ESTTIP', 'estFlat' => 'ESTFLAT', 'estTime' => 'ESTTIME', 'replayPlay' => 'REPLAYPLAY', 'replayPause' => 'REPLAYPAUSE', 'replaySpeed' => 'REPLAYSPEED', 'selection' => 'SELECTION', 'print' => 'PRINT', 'printGo' => 'PRINTGO', 'printClose' => 'PRINTCLOSE', 'printScan' => 'PRINTSCAN', 'printed' => 'PRINTED', 'recenter' => 'RECENTER', 'consentQ' => 'CONSENT_Q', 'consentNo' => 'CONSENT_NO', 'nodata' => 'NODATA', 'nophoto' => 'NOPHOTO', 'nomap' => 'NOMAP',
 					'dataTitle' => 'DATATITLE', 'diffTitle' => 'DIFFTITLE', 'lvl1' => 'LVL1', 'lvl2' => 'LVL2', 'lvl3' => 'LVL3', 'lvl4' => 'LVL4', 'lvl5' => 'LVL5', 'lvl6' => 'LVL6',
 					'actroad' => 'ACT_ROAD', 'actgravel' => 'ACT_GRAVEL', 'actmtb' => 'ACT_MTB', 'acthike' => 'ACT_HIKE', 'actrun' => 'ACT_RUN', 'pill1' => 'PILL1', 'pill2' => 'PILL2', 'pill3' => 'PILL3', 'pill4' => 'PILL4', 'pill5' => 'PILL5', 'pill6' => 'PILL6', 'diffNoAct' => 'DIFF_NOACT', 'diffNoData' => 'DIFF_NODATA',
 					'waypoints' => 'WAYPOINTS', 'zoomIn' => 'ZOOMIN', 'zoomOut' => 'ZOOMOUT', 'showAll' => 'SHOWALL', 'pick' => 'PICK', 'tblName' => 'TBL_NAME', 'tblDate' => 'TBL_DATE', 'tblAct' => 'TBL_ACT', 'tblAllAct' => 'TBL_ALLACT', 'tblUnknown' => 'TBL_UNKNOWN', 'tblAllLvl' => 'TBL_ALLLVL', 'tblSearch' => 'TBL_SEARCH', 'tblNone' => 'TBL_NONE', 'tblCount' => 'TBL_COUNT', 'tblZoom' => 'TBL_ZOOM'];
@@ -1843,8 +1845,22 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				}
 			}
 			asort($found, SORT_NUMERIC);
+			$order = array_keys($found);
 
-			foreach (array_keys($found) as $f) {
+			// photomatch=1 (avec geoimg=1) : les photos du dossier de la trace peuvent porter n'importe quel nom ;
+			// celles qui portent le nom du fichier GPX restent en premier
+			if (!$folderMode && $pars->get("photomatch") == 1 && $pars->get("geoimg") == 1) {
+				$others = [];
+				foreach ((array) scandir($dir) as $f) {
+					if (!isset($found[$f]) && preg_match('/\.(jpe?g|png|webp)$/i', (string) $f) === 1 && is_file($dir . $f)) {
+						$others[] = $f;
+					}
+				}
+				natcasesort($others);
+				$order = \array_slice(array_merge($order, array_values($others)), 0, self::PHOTOMAP_MAX);
+			}
+
+			foreach ($order as $f) {
 				$key = ($sub !== '' ? $sub . '/' : '') . $f;
 				if (!isset($seen[$key])) {
 					$seen[$key] = true;

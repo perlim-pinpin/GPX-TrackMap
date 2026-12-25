@@ -7,7 +7,7 @@
 	<license>GNU/GPL v2 ou ultérieure</license>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
 	<authorUrl>https://www.perlimpinpin.fr</authorUrl>
-	<version>2.30.4</version>
+	<version>2.35.0</version>
 	<description>PLG_CONTENT_GPXTM_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/GPX-TrackMap/changelog.xml</changelogurl>
 	<!-- Espace de noms : doit correspondre à celui de la classe et du provider -->
@@ -36,6 +36,18 @@
 		<language tag="fr-FR">fr-FR/fr-FR.plg_content_gpxtm.sys.ini</language>
 		<language tag="nl-NL">nl-NL/nl-NL.plg_content_gpxtm.ini</language>
 		<language tag="nl-NL">nl-NL/nl-NL.plg_content_gpxtm.sys.ini</language>
+		<language tag="it-IT">it-IT/it-IT.plg_content_gpxtm.ini</language>
+		<language tag="it-IT">it-IT/it-IT.plg_content_gpxtm.sys.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.plg_content_gpxtm.ini</language>
+		<language tag="pl-PL">pl-PL/pl-PL.plg_content_gpxtm.sys.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.plg_content_gpxtm.ini</language>
+		<language tag="ru-RU">ru-RU/ru-RU.plg_content_gpxtm.sys.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.plg_content_gpxtm.ini</language>
+		<language tag="ar-AA">ar-AA/ar-AA.plg_content_gpxtm.sys.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.plg_content_gpxtm.ini</language>
+		<language tag="uk-UA">uk-UA/uk-UA.plg_content_gpxtm.sys.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.plg_content_gpxtm.ini</language>
+		<language tag="pt-PT">pt-PT/pt-PT.plg_content_gpxtm.sys.ini</language>
 	</languages>
 	<!-- Mises à jour automatiques -->
 	<updateservers>
@@ -580,6 +592,7 @@
 				</field>
 				<field name="imgwidth" type="text" default="50%" label="GPXTM_PLG_IMGWIDTH" description="GPXTM_PLG_IMGWIDTH_DESC" />
 				<field name="imgheight" type="text" default="" label="GPXTM_PLG_IMGHEIGHT" description="GPXTM_PLG_IMGHEIGHT_DESC" />
+				<field name="photo_radius" type="number" default="0" min="0" max="60" step="1" filter="integer" label="GPXTM_PLG_PHOTORADIUS" description="GPXTM_PLG_PHOTORADIUS_DESC" />
 				<field name="geoimg" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_GEOIMG" description="GPXTM_PLG_GEOIMG_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
@@ -698,6 +711,12 @@
 					<option value="de-DE">Deutsch</option>
 					<option value="nl-NL">Nederlands</option>
 					<option value="es-ES">Español</option>
+					<option value="it-IT">Italiano</option>
+					<option value="pl-PL">Polski</option>
+					<option value="ru-RU">Русский</option>
+					<option value="ar-AA">العربية</option>
+					<option value="uk-UA">Українська</option>
+					<option value="pt-PT">Português</option>
 				</field>
 				<field name="hr_consent" type="spacer" hr="true" />
 				<field name="mapnum" type="hidden" default="1" filter="integer" />
