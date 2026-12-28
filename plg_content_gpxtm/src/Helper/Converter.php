@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package      GPX-TrackMap
+ * @package      Perlimpinpin TrackMap
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
  */

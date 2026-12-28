@@ -1,5 +1,5 @@
 /**
- * GPX-TrackMap : liste des icônes de waypoints et correspondances avec les noms utilisés dans les fichiers GPX.
+ * Perlimpinpin TrackMap : liste des icônes de waypoints et correspondances avec les noms utilisés dans les fichiers GPX.
  * Icônes : SJJB Map Icons (Open SVG Map Icons), domaine public (voir icons/LICENSE.txt).
  * Fichier généré : « names » = icônes du dossier icons/, « osm » = correspondances « clé=valeur » d'OpenStreetMap (Map Features),
  * « words » = autres noms courants (symboles Garmin, mots français, anglais et allemands).

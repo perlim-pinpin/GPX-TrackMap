@@ -1,6 +1,6 @@
 /**
- * GPX-TrackMap : moteur d'affichage des traces GPX sur une carte Leaflet.
- * Code original du plugin (licence GNU/GPL v2 ou ultérieure), écrit pour GPX-TrackMap ; il utilise la bibliothèque Leaflet (licence BSD-2).
+ * Perlimpinpin TrackMap : moteur d'affichage des traces GPX sur une carte Leaflet.
+ * Code original du plugin (licence GNU/GPL v2 ou ultérieure), écrit pour Perlimpinpin TrackMap ; il utilise la bibliothèque Leaflet (licence BSD-2).
  *
  * Chaque carte est une division « .gpxtm-map » dont les réglages sont des attributs data-*.
  * Après la lecture des fichiers GPX, l'événement « gpxtm:tracks » est envoyé sur la division (voir les modèles).
@@ -10,7 +10,7 @@
 
 	var L = global.L;
 	if (!L) { return; }
-	var JS_VERSION = '2.35.0';
+	var JS_VERSION = '2.40.1';
 
 	// La configuration (langue, textes) est écrite dans la page après le chargement du script : relue au démarrage
 	var CFG = {}, T = {};
@@ -843,7 +843,7 @@
 		if (el.dataset.gpxtmver && el.dataset.gpxtmver !== JS_VERSION) {
 			var warn = document.createElement('div');
 			warn.className = 'alert alert-warning';
-			warn.textContent = 'GPX-TrackMap : le script chargé par cette page est en version ' + JS_VERSION + ', le plugin installé est en version ' + el.dataset.gpxtmver + '. Videz le cache du navigateur (Ctrl+F5) et celui du site ou de l\u2019hébergeur.';
+			warn.textContent = 'Perlimpinpin TrackMap : le script chargé par cette page est en version ' + JS_VERSION + ', le plugin installé est en version ' + el.dataset.gpxtmver + '. Videz le cache du navigateur (Ctrl+F5) et celui du site ou de l\u2019hébergeur.';
 			el.parentNode.insertBefore(warn, el);
 		}
 		if (!o.files.length && !o.photomap) { return; }
@@ -1061,7 +1061,7 @@
 			var first = inst.waypoints[0];
 			var info = document.createElement('div');
 			info.className = 'alert alert-info';
-			info.textContent = 'GPX-TrackMap (visible des administrateurs) : ' + inst.waypoints.length + ' waypoint(s) lus, ' + withText + ' avec un texte ; Shwplabel=' + (o.sw.shwplabel ? 'oui' : 'non') +
+			info.textContent = 'Perlimpinpin TrackMap (visible des administrateurs) : ' + inst.waypoints.length + ' waypoint(s) lus, ' + withText + ' avec un texte ; Shwplabel=' + (o.sw.shwplabel ? 'oui' : 'non') +
 				' ; premier : nom « ' + (first.name || '') + ' », commentaire « ' + (first.cmt || '') + ' », description « ' + (first.desc || '') + ' », symbole « ' + (first.sym || '') + ' ».';
 			el.parentNode.insertBefore(info, el);
 			diag.box = info; diag.base = info.textContent;

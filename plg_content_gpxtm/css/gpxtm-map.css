@@ -1,4 +1,4 @@
-/* GPX-TrackMap : styles de la carte, des graphiques et des photos (licence GNU/GPL v2 ou ultérieure) */
+/* Perlimpinpin TrackMap : styles de la carte, des graphiques et des photos (licence GNU/GPL v2 ou ultérieure) */
 .gpxtm-map { position: relative; background: #e8eef1; z-index: 0; }
 .gpxtm-map.gpxtm-full { position: fixed; inset: 0; width: 100% !important; height: 100% !important; max-width: none; z-index: 99999; }
 .gpxtm-refused { padding: 2em; text-align: center; }

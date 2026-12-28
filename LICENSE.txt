@@ -1,12 +1,12 @@
-GPX-TrackMap - Licences
+Perlimpinpin TrackMap - Licences
 =======================
 
-1. GPX-TrackMap (code du plugin : PHP, JavaScript, CSS, modèles)
+1. Perlimpinpin TrackMap (code du plugin : PHP, JavaScript, CSS, modèles)
    Copyright (c) 2026 Perlimpin.fr - https://www.perlimpinpin.fr
    Licence : GNU General Public License, version 2 ou ultérieure
    https://www.gnu.org/licenses/gpl-2.0.html
 
-   Le moteur JavaScript du plugin (js/gpxtm.js, js/gpxtm-charts.js) a été écrit pour GPX-TrackMap.
+   Le moteur JavaScript du plugin (js/gpxtm.js, js/gpxtm-charts.js) a été écrit pour Perlimpinpin TrackMap.
 
 2. Leaflet 1.9.4 (dossier vendor/leaflet)
    Copyright (c) 2010-2023, Volodymyr Agafonkin
@@ -32,7 +32,12 @@ GPX-TrackMap - Licences
    Licence : Creative Commons Public Domain Dedication (domaine public) - voir icons/LICENSE.txt et icons/SOURCES.txt.
    Aucune obligation de citation ; la source est indiquée par courtoisie.
 
-4. Fonds de carte et calques (non inclus dans le plugin, chargés depuis leurs serveurs)
+4. Générateur de QR code (js/gpxtm-qr.js)
+   Structure inspirée de la bibliothèque « QR Code generator » de Project Nayuki
+   (https://www.nayuki.io/page/qr-code-generator-library), licence MIT ; le texte de la licence et la mention du
+   copyright figurent en tête de js/gpxtm-qr.js. Les tableaux de correction d'erreurs viennent de la norme QR (ISO/IEC 18004).
+
+5. Fonds de carte et calques (non inclus dans le plugin, chargés depuis leurs serveurs)
    OpenStreetMap (ODbL), OpenTopoMap (CC-BY-SA), BKG TopPlusOpen (dl-de/by-2-0), Esri World Imagery,
    IGN / Geoplateforme, OpenSeaMap, Waymarked Trails (CC-BY-SA).
    Chaque fournisseur a ses propres conditions d'utilisation : l'administrateur du site s'engage à les respecter

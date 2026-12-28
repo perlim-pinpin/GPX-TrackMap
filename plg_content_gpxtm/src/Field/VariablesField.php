@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package      GPX-TrackMap
+ * @package      Perlimpinpin TrackMap
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
  */
@@ -116,12 +116,12 @@ class VariablesField extends FormField
 
 		// Textes d'introduction (texte de secours en français)
 		$intro = [
-			'Syntaxe : <code>{gpxtrackmap}fichier.gpx;Variable1=valeur;Variable2=valeur{/gpxtrackmap}</code>. Plusieurs fichiers : <code>fichier1.gpx,fichier2.gpx</code>.',
+			'Syntaxe : <code>{trackmap}fichier.gpx;Variable1=valeur;Variable2=valeur{/trackmap}</code>. Plusieurs fichiers : <code>fichier1.gpx,fichier2.gpx</code>.',
 			'La valeur par défaut est <u>soulignée</u>. Les réglages de l’administration les remplacent et les variables saisies dans l’article ont la priorité.',
 			'Les valeurs « true / false » acceptent aussi 1 / 0. Les textes s’écrivent avec ou sans guillemets. Les noms de variables ne sont pas sensibles à la casse.',
-			'Pour centrer la carte sur un point : <code>{gpxtrackmap}fichier.gpx;49.953814,6.023185,.7;{/gpxtrackmap}</code> (latitude, longitude, rayon en km).',
-			'Chaque balise <code>{gpxtrackmap}</code> a ses propres réglages : couleurs, graphiques affichés (<code>showelevation</code>, <code>showslope</code>, <code>showspeed</code>, <code>showcombined</code>), photos, bouton, etc. Couleur des graphiques différente de celle de la trace : <code>gcolor=#ff8800</code>.',
-			'Deux fichiers GPX avec des couleurs choisies : dans une seule balise <code>{gpxtrackmap}a.gpx,b.gpx;colors=#ff0000,#0000ff{/gpxtrackmap}</code>, ou dans deux balises, chacune avec sa couleur : <code>{gpxtrackmap}a.gpx;color=#ff0000{/gpxtrackmap}</code> puis <code>{gpxtrackmap}b.gpx;color=#0000ff{/gpxtrackmap}</code>. Les graphiques reprennent la couleur de leur trace.',
+			'Pour centrer la carte sur un point : <code>{trackmap}fichier.gpx;49.953814,6.023185,.7;{/trackmap}</code> (latitude, longitude, rayon en km).',
+			'Chaque balise <code>{trackmap}</code> a ses propres réglages : couleurs, graphiques affichés (<code>showelevation</code>, <code>showslope</code>, <code>showspeed</code>, <code>showcombined</code>), photos, bouton, etc. Couleur des graphiques différente de celle de la trace : <code>gcolor=#ff8800</code>.',
+			'Deux fichiers GPX avec des couleurs choisies : dans une seule balise <code>{trackmap}a.gpx,b.gpx;colors=#ff0000,#0000ff{/trackmap}</code>, ou dans deux balises, chacune avec sa couleur : <code>{trackmap}a.gpx;color=#ff0000{/trackmap}</code> puis <code>{trackmap}b.gpx;color=#0000ff{/trackmap}</code>. Les graphiques reprennent la couleur de leur trace.',
 			'La variable <code>Scaling</code> (échelle des graphiques) n’est pas utilisable dans une balise.',
 			'Toutes les variables des autres onglets sont réunies ici, classées par catégorie (une catégorie par onglet).',
 		];
@@ -141,7 +141,7 @@ class VariablesField extends FormField
 			'difficulty' => ['GPXTM_PLG_DIFFICULTY', 'Difficulté'],
 			'waypoints' => ['GPXTM_PLG_WAYPOINTS', 'Waypoint'],
 			'photos'    => ['GPXTM_PLG_PHOTOS', 'Photos'],
-			'sigplus'   => ['GPXTM_PLG_SIGPLUS', 'SIG-Plus'],
+			'sigplus'   => ['GPXTM_PLG_SIGPLUS', 'Perlimpinpin Gallery'],
 			'templates' => ['GPXTM_PLG_TEMPLATES', 'Apparence'],
 		];
 

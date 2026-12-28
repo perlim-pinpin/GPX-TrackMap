@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package      GPX-TrackMap
+ * @package      Perlimpinpin TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
@@ -23,6 +23,44 @@ class PlgContentGpxtmInstallerScript
 	{
 		if (!\in_array($type, ['install', 'update', 'discover_install'], true)) {
 			return true;
+		}
+
+		// Fin de maintenance : avertissement à l'installation et à la mise à jour
+		try {
+			$app = Factory::getApplication();
+			$fr  = strncmp((string) $app->getLanguage()->getTag(), 'fr', 2) === 0;
+			$dl  = 'https://www.perlimpinpin.fr/media/Perlimpinpin-TrackMap/telechargements/plg_content_perlimpinpintm_v3.0.2_J6.zip';
+			$inf = 'https://www.perlimpinpin.fr/media/Perlimpinpin-TrackMap/changelog.html';
+			$app->enqueueMessage($fr
+				? '<strong>Fin de maintenance : GPX-TrackMap est remplacé par Perlimpinpin TrackMap.</strong> Cette version 2.40.1 est la dernière : plus de nouvelles fonctions ni de corrections. Perlimpinpin TrackMap est un plugin distinct (mêmes balises {trackmap} et {gpxtrackmap}) à installer à la main : il reprend vos réglages, vos modèles personnalisés et désactive GPX-TrackMap. <a href="' . $dl . '" target="_blank" rel="noopener">Télécharger Perlimpinpin TrackMap</a> · <a href="' . $inf . '" target="_blank" rel="noopener">Notes de version et explications</a>'
+				: '<strong>End of maintenance: GPX-TrackMap is replaced by Perlimpinpin TrackMap.</strong> This version 2.40.1 is the last one: no more new features or fixes. Perlimpinpin TrackMap is a separate plugin (same {trackmap} and {gpxtrackmap} tags) to install manually: it takes over your settings and custom templates and disables GPX-TrackMap. <a href="' . $dl . '" target="_blank" rel="noopener">Download Perlimpinpin TrackMap</a> · <a href="' . $inf . '" target="_blank" rel="noopener">Release notes and explanations</a>',
+				'warning');
+		} catch (\Throwable $e) {
+			// L'avertissement est facultatif
+		}
+
+		// Fenêtre d'avertissement (popup) affichée dans la page de résultat de l'installation : le texte écrit ici par le script est repris
+		// par Joomla dans cette page. Élément HTML <dialog> déjà ouvert, sans JavaScript : le bouton le ferme.
+		try {
+			$app = Factory::getApplication();
+			$fr  = strncmp((string) $app->getLanguage()->getTag(), 'fr', 2) === 0;
+			$h   = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
+			$dl  = 'https://www.perlimpinpin.fr/media/Perlimpinpin-TrackMap/telechargements/plg_content_perlimpinpintm_v3.0.2_J6.zip';
+			$inf = 'https://www.perlimpinpin.fr/media/Perlimpinpin-TrackMap/changelog.html';
+			$T   = $fr
+				? ['Fin de maintenance de GPX-TrackMap', 'Cette version 2.40.1 est la dernière : GPX-TrackMap ne recevra plus ni nouvelles fonctions ni corrections.', 'Perlimpinpin TrackMap le remplace. C\'est un plugin distinct (mêmes balises {trackmap} et {gpxtrackmap}) à installer à la main : il reprend vos réglages et vos modèles personnalisés, puis désactive GPX-TrackMap. Vérifiez vos cartes, puis désinstallez GPX-TrackMap.', 'Télécharger Perlimpinpin TrackMap', 'Notes de version et explications', 'J\'ai compris']
+				: ['End of maintenance of GPX-TrackMap', 'This version 2.40.1 is the last one: GPX-TrackMap will no longer receive new features or fixes.', 'Perlimpinpin TrackMap replaces it. It is a separate plugin (same {trackmap} and {gpxtrackmap} tags) to install manually: it takes over your settings and custom templates, then disables GPX-TrackMap. Check your maps, then uninstall GPX-TrackMap.', 'Download Perlimpinpin TrackMap', 'Release notes and explanations', 'I understand'];
+
+			echo '<dialog open style="position:fixed;top:12vh;left:50%;transform:translateX(-50%);z-index:100000;width:min(36rem,92vw);margin:0;padding:1.5rem;border:3px solid #f0ad00;border-radius:.6rem;background:#fff;color:#222;box-shadow:0 0 0 100vmax rgba(0,0,0,.55),0 1rem 3rem rgba(0,0,0,.5);font:16px/1.5 system-ui,sans-serif">'
+				. '<h2 style="margin:0 0 .75rem;font-size:1.3rem;color:#a05a00">&#9888; ' . $h($T[0]) . '</h2>'
+				. '<p style="margin:0 0 .75rem"><strong>' . $h($T[1]) . '</strong></p>'
+				. '<p style="margin:0 0 1rem">' . $h($T[2]) . '</p>'
+				. '<p style="margin:0 0 1rem"><a href="' . $h($dl) . '" target="_blank" rel="noopener" style="display:inline-block;margin:0 .5rem .5rem 0;padding:.5rem .9rem;border-radius:.3rem;background:#0d6efd;color:#fff;text-decoration:none">' . $h($T[3]) . '</a>'
+				. '<a href="' . $h($inf) . '" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 .5rem;padding:.5rem .9rem;border-radius:.3rem;border:1px solid #6c757d;color:#333;text-decoration:none">' . $h($T[4]) . '</a></p>'
+				. '<form method="dialog" style="margin:0;text-align:right"><button type="submit" style="padding:.5rem 1.2rem;border:0;border-radius:.3rem;background:#a05a00;color:#fff;font:inherit;cursor:pointer">' . $h($T[5]) . '</button></form>'
+				. '</dialog>';
+		} catch (\Throwable $e) {
+			// La fenêtre est facultative
 		}
 
 		// Numérotation des cartes (mapstyle, maps) changée en 2.27.0 : conversion des réglages déjà enregistrés

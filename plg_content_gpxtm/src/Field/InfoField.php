@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package      GPX-TrackMap
+ * @package      Perlimpinpin TrackMap
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
  */
@@ -79,18 +79,18 @@ class InfoField extends FormField
 	private static function help(): string
 	{
 		$sections = [
-			'ONE'    => ['{gpxtrackmap}sortie.gpx{/gpxtrackmap}', '{gpxtrackmap}sortie.gpx;showelevation=1;showslope=1{/gpxtrackmap}'],
-			'MANY'   => ['{gpxtrackmap}sortie1.gpx,sortie2.gpx{/gpxtrackmap}', '{gpxtrackmap}2026/{/gpxtrackmap}'],
-			'TABLE'  => ['{gpxtrackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1{/gpxtrackmap}', '{gpxtrackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1;activity=mtb;tablesort=date;tabledesc=1{/gpxtrackmap}'],
-			'COLS'   => ['{gpxtrackmap}2026/;tracktable=1;tablecols=name,date,dist,diff{/gpxtrackmap}', '{gpxtrackmap}2026/;tracktable=1;tablefilter=0;tablesort=dist{/gpxtrackmap}'],
-			'EXCL'   => ['{gpxtrackmap}2026/;tracktable=1;exclude=test|brouillon*{/gpxtrackmap}', '{gpxtrackmap}2026/;exclude=2026/essai.gpx{/gpxtrackmap}'],
-			'PHOTO'  => ['{gpxtrackmap}sortie.gpx;geoimg=1;photomatch=1{/gpxtrackmap}', '{gpxtrackmap}sortie.gpx;geoimg=1;photomatch=1;photooffset=2;photomaxgap=60{/gpxtrackmap}'],
-			'DIFF'   => ['{gpxtrackmap}sortie.gpx;showdifficulty=1;activity=mtb{/gpxtrackmap}', '{gpxtrackmap}sortie.gpx;showdifficulty=1;activity=hike{/gpxtrackmap}'],
-			'PRINT'  => ['{gpxtrackmap}sortie.gpx;Printbutton=1{/gpxtrackmap}', '{gpxtrackmap}sortie.gpx;Printbutton=1;Printurl=https://www.exemple.fr/sortie;Printtitle=Tour du lac{/gpxtrackmap}'],
-			'REPLAY' => ['{gpxtrackmap}sortie.gpx;Replay=1{/gpxtrackmap}', '{gpxtrackmap}sortie.gpx;Replay=1;Replayauto=1;Replayspeed=4;Replayduration=30{/gpxtrackmap}'],
-			'SELECT' => ['{gpxtrackmap}sortie.gpx;Showelevation=1;Chartselect=1{/gpxtrackmap}', '{gpxtrackmap}sortie.gpx;Showelevation=1;Showslope=1;Chartselect=1{/gpxtrackmap}'],
-			'EST'    => ['{gpxtrackmap}croquis.kml;Esttime=1;Activity=hike;Showtrackinfo=1{/gpxtrackmap}', '{gpxtrackmap}velo.gpx;Esttime=1;Activity=road;Estspeed=20;Showtrackinfo=1;Replay=1{/gpxtrackmap}'],
-			'WPCL'   => ['{gpxtrackmap}refuges.gpx;Wpcluster=1{/gpxtrackmap}', '{gpxtrackmap}refuges.gpx;Wpcluster=1;Zoom=14{/gpxtrackmap}'],
+			'ONE'    => ['{trackmap}sortie.gpx{/trackmap}', '{trackmap}sortie.gpx;showelevation=1;showslope=1{/trackmap}'],
+			'MANY'   => ['{trackmap}sortie1.gpx,sortie2.gpx{/trackmap}', '{trackmap}2026/{/trackmap}'],
+			'TABLE'  => ['{trackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1{/trackmap}', '{trackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1;activity=mtb;tablesort=date;tabledesc=1{/trackmap}'],
+			'COLS'   => ['{trackmap}2026/;tracktable=1;tablecols=name,date,dist,diff{/trackmap}', '{trackmap}2026/;tracktable=1;tablefilter=0;tablesort=dist{/trackmap}'],
+			'EXCL'   => ['{trackmap}2026/;tracktable=1;exclude=test|brouillon*{/trackmap}', '{trackmap}2026/;exclude=2026/essai.gpx{/trackmap}'],
+			'PHOTO'  => ['{trackmap}sortie.gpx;geoimg=1;photomatch=1{/trackmap}', '{trackmap}sortie.gpx;geoimg=1;photomatch=1;photooffset=2;photomaxgap=60{/trackmap}'],
+			'DIFF'   => ['{trackmap}sortie.gpx;showdifficulty=1;activity=mtb{/trackmap}', '{trackmap}sortie.gpx;showdifficulty=1;activity=hike{/trackmap}'],
+			'PRINT'  => ['{trackmap}sortie.gpx;Printbutton=1{/trackmap}', '{trackmap}sortie.gpx;Printbutton=1;Printurl=https://www.exemple.fr/sortie;Printtitle=Tour du lac{/trackmap}'],
+			'REPLAY' => ['{trackmap}sortie.gpx;Replay=1{/trackmap}', '{trackmap}sortie.gpx;Replay=1;Replayauto=1;Replayspeed=4;Replayduration=30{/trackmap}'],
+			'SELECT' => ['{trackmap}sortie.gpx;Showelevation=1;Chartselect=1{/trackmap}', '{trackmap}sortie.gpx;Showelevation=1;Showslope=1;Chartselect=1{/trackmap}'],
+			'EST'    => ['{trackmap}croquis.kml;Esttime=1;Activity=hike;Showtrackinfo=1{/trackmap}', '{trackmap}velo.gpx;Esttime=1;Activity=road;Estspeed=20;Showtrackinfo=1;Replay=1{/trackmap}'],
+			'WPCL'   => ['{trackmap}refuges.gpx;Wpcluster=1{/trackmap}', '{trackmap}refuges.gpx;Wpcluster=1;Zoom=14{/trackmap}'],
 		];
 
 		$html   = [];
@@ -132,11 +132,11 @@ class InfoField extends FormField
 				return '<div class="gpxtm-info alert alert-info w-100">' . self::doc('GPXTM_TD', 3, [1, 3, 4]) . '</div>';
 
 			case 'sigplus_doc':
-				$ok     = PluginHelper::isEnabled('content', 'sigplus');
+				$ok     = PluginHelper::isEnabled('content', 'perlimpinpingallery') || PluginHelper::isEnabled('content', 'sigplus');
 				$status = '<p class="mb-3"><span class="badge bg-' . ($ok ? 'success' : 'secondary') . '">'
 					. self::e(Text::_($ok ? 'GPXTM_SP_STATUS_OK' : 'GPXTM_SP_STATUS_NO')) . '</span></p>';
 
-				$dlUrl  = 'https://www.perlimpinpin.fr/software/sig-plus/sig-plus-telechargement';
+				$dlUrl  = 'https://www.perlimpinpin.fr/software/perlimpinpin-gallery/perlimpinpin-gallery-telechargement';
 				$dlNote = $dlUrl;
 				$dl     = '<p class="mb-3"><a class="btn btn-sm me-2" style="background:#0b5ed7;color:#fff!important;border:1px solid #0a58ca;text-decoration:none!important;font-weight:600" href="' . $dlUrl . '" target="_blank" rel="noopener">'
 					. self::e(Text::_('GPXTM_SP_DL')) . '</a>'

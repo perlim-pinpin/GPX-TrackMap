@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package      GPX-TrackMap
+ * @package      Perlimpinpin TrackMap
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
  */
@@ -12,7 +12,7 @@ namespace Perlimpinpin\Plugin\Content\Gpxtm\Helper;
 \defined('_JEXEC') or die;
 
 /**
- * Catalogue de toutes les variables utilisables dans une balise {gpxtrackmap}.
+ * Catalogue de toutes les variables utilisables dans une balise {trackmap}.
  *
  * Chaque ligne : [nature, nom, type, valeur par défaut, description, options, indication]
  *  - nature : js (variable du moteur JavaScript), plg (variable du plugin), tpl (balise de modèle), syn (syntaxe)
@@ -397,13 +397,13 @@ final class Variables
 				],
 			],
 			[
-				'title' => 'SIG-Plus (facultatif)',
+				'title' => 'Perlimpinpin Gallery (facultatif)',
 				'tab'   => 'sigplus',
 				'rows'  => [
-					['plg', 'sigplus', 'pbool', null, 'Affiche les photos sous la carte avec la galerie du plugin SIG-Plus (s’il est installé et activé) ; sinon l’affichage habituel est conservé', null, 'valeur par défaut : réglage de l’administration (non)'],
+					['plg', 'sigplus', 'pbool', null, 'Affiche les photos sous la carte avec la galerie du plugin Perlimpinpin Gallery (s’il est installé et activé) ; sinon l’affichage habituel est conservé', null, 'valeur par défaut : réglage de l’administration (non)'],
 					['plg', 'sigplus_folder', 'pstr', null, 'Dossier des photos, dans le dossier images du site (par exemple randonnees/2026-12-06) ; vide = dossier portant le nom du fichier GPX', null, 'valeur par défaut : vide (automatique)'],
-					['plg', 'sigplus_params', 'pstr', null, 'Variables de la balise {gallery} de SIG-Plus, séparées par des espaces (par exemple layout=fixed preview_width=200 lightbox=boxplusx ; exemples : maxcount=1 (une seule miniature), trigger_text=Photos (lien texte, un seul mot))', null, 'valeur par défaut : vide (réglages de SIG-Plus)'],
-					['plg', 'sigplus_loop', 'pbool', null, 'Les images de la galerie SIG-Plus défilent en boucle (la première suit la dernière) ; 0 : le défilement s’arrête à la première et à la dernière image', null, 'valeur par défaut : réglage de l’administration (oui)'],
+					['plg', 'sigplus_params', 'pstr', null, 'Variables de la balise {gallery} de Perlimpinpin Gallery, séparées par des espaces (par exemple layout=fixed preview_width=200 lightbox=boxplusx ; exemples : maxcount=1 (une seule miniature), trigger_text=Photos (lien texte, un seul mot))', null, 'valeur par défaut : vide (réglages de Perlimpinpin Gallery)'],
+					['plg', 'sigplus_loop', 'pbool', null, 'Les images de la galerie Perlimpinpin Gallery défilent en boucle (la première suit la dernière) ; 0 : le défilement s’arrête à la première et à la dernière image', null, 'valeur par défaut : réglage de l’administration (oui)'],
 				],
 			],
 			[
@@ -420,7 +420,7 @@ final class Variables
 				'desc'  => 'Fonds de carte (serveurs) proposés sur la carte : carte affichée au départ, cartes du sélecteur et calque superposé. Ces variables se règlent aussi dans cet onglet. La feuille « Imprimer / PDF » reprend le fond de carte choisi (mêmes serveurs et mêmes licences) ; son QR code est calculé dans le navigateur.',
 				'tab'   => 'mapcontrols',
 				'rows'  => [
-					['syn', 'fichier.gpx:Style', '', null, 'Type de carte, indiqué après le nom du fichier, par exemple {gpxtrackmap}trace.gpx:OSM{/gpxtrackmap}. Les noms s’écrivent sans tenir compte des majuscules. IGN_… : cartes de la France ; Open_Sea, Hiking et Cycling : calques à utiliser avec la variable Overlay', ['Satellit', 'OSM', 'Open_Topo', 'TopPlusOpen', 'IGN_Satellite', 'IGN_Plan', 'No_Map', 'Open_Sea', 'Hiking', 'Cycling'], null],
+					['syn', 'fichier.gpx:Style', '', null, 'Type de carte, indiqué après le nom du fichier, par exemple {trackmap}trace.gpx:OSM{/trackmap}. Les noms s’écrivent sans tenir compte des majuscules. IGN_… : cartes de la France ; Open_Sea, Hiking et Cycling : calques à utiliser avec la variable Overlay', ['Satellit', 'OSM', 'Open_Topo', 'TopPlusOpen', 'IGN_Satellite', 'IGN_Plan', 'No_Map', 'Open_Sea', 'Hiking', 'Cycling'], null],
 					['plg', 'mapstyle', 'pstr', null, 'Carte affichée par défaut : numéro ou nom. 0 = Satellit, 1 = OSM, 2 = Open Topo, 3 = TopPlusOpen, 4 = IGN Satellite, 5 = IGN Plan, 6 = Pas de carte', null, 'valeur par défaut : réglage de l’administration'],
 					['plg', 'maps', 'pstr', null, 'Cartes proposées dans le sélecteur de cartes : numéros ou noms séparés par des virgules. Les numéros 0 à 6 sont les cartes de la variable mapstyle, 7 = Open Sea, 8 = Hiking, 9 = Cycling (calques) ; vide = toutes', null, 'ex. maps=0,1,2,7 ; valeur par défaut : réglage de l’administration'],
 					['js', 'Overlay', 'str', '""', 'Calque affiché au départ au-dessus de la carte : Open_Sea, Hiking ou Cycling ; vide = aucun calque (le visiteur peut les cocher dans le sélecteur de cartes)', ['Open_Sea', 'Hiking', 'Cycling'], 'ex. Overlay=Hiking'],
@@ -430,7 +430,7 @@ final class Variables
 			],
 			[
 				'title' => 'Tableau des traces d’un dossier',
-				'desc'  => 'Affiche sous la carte la liste des traces (date, activité, distance, dénivelé, durée, difficulté en couleur et étoiles), triable par colonne et filtrable par nom, activité et difficulté ; les totaux suivent le filtre. Les durées estimées des traces sans heures (<code>Esttime=1</code>) sont précédées de « ≈ ». Exemple : <code>{gpxtrackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1;activity=mtb{/gpxtrackmap}</code>',
+				'desc'  => 'Affiche sous la carte la liste des traces (date, activité, distance, dénivelé, durée, difficulté en couleur et étoiles), triable par colonne et filtrable par nom, activité et difficulté ; les totaux suivent le filtre. Les durées estimées des traces sans heures (<code>Esttime=1</code>) sont précédées de « ≈ ». Exemple : <code>{trackmap}2026/;tmpl=tmpl-dossier.html;tracktable=1;activity=mtb{/trackmap}</code>',
 				'tab'   => 'track',
 				'rows'  => [
 					['plg', 'tracktable', 'pbool', null, 'Affiche le tableau des traces sous la carte (1 = oui). Avec le modèle tmpl-dossier.html, il remplace la liste simple', null, 'valeur par défaut : réglage de l’administration'],

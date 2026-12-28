@@ -1,8 +1,8 @@
 <?php
 
 /**
- * @version      2.35.0
- * @package      GPX-TrackMap
+ * @version      2.40.1
+ * @package      Perlimpinpin TrackMap
  * @author       Perlimpinpin - https://www.perlimpinpin.fr
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
@@ -34,8 +34,18 @@ use Perlimpinpin\Plugin\Content\Gpxtm\Helper\Variables;
 
 final class Gpxtm extends CMSPlugin implements SubscriberInterface
 {
-	// Expression régulière pour repérer les balises {gpxtrackmap}...{/gpxtrackmap}
-	private const GPXTM_TAG_REGEX = '/\{gpxtrackmap.*?\}(.*?)\{\/gpxtrackmap\}/is';
+	// Nom de la balise par défaut : {trackmap}...{/trackmap} ; l'ancienne balise {gpxtrackmap}...{/gpxtrackmap} reste acceptée (réglage « Accepter aussi »)
+	private const TAG_DEFAULT = 'trackmap';
+	private const TAG_LEGACY  = 'gpxtrackmap';
+
+	// Noms refusés pour la balise choisie : balises de Joomla et d'autres plugins (la balise de la galerie, par exemple)
+	private const TAG_RESERVED = ['gallery', 'up', 'loadmodule', 'loadmoduleid', 'loadposition', 'readmore', 'pagebreak', 'emailcloak', 'field', 'fields', 'sigplus'];
+
+	// Expression régulière pour repérer les balises du plugin (voir buildTagRegex), ses noms et son état de départ
+	private static string $tagRegex = '/(?|\{trackmap(?![a-z0-9_-]).*?\}(.*?)\{\/trackmap\}|\{gpxtrackmap.*?\}(.*?)\{\/gpxtrackmap\})/is';
+
+	/** @var string[] */
+	private static array $tagNames = ['trackmap', 'gpxtrackmap'];
 
 	// Paramètres autorisés côté PHP (en plus des variables du moteur JavaScript, voir Helper/Variables.php)
 	// Carte de photos (photomap=1) : nombre maximal de photos lues par dossier
@@ -90,7 +100,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 	// Taille maximale d'un fichier GPX envoyé depuis l'administration (octets)
 	private const UPLOAD_MAX = 20971520;
 
-	private const VERSION = '2.35.0';
+	private const VERSION = '2.40.1';
 
 	// Dossier des modèles personnalisés (hors du plugin : conservé lors des mises à jour et des réinstallations)
 	public const CUSTOM_TMPL = '/media/gpxtm/tmpl';
@@ -374,6 +384,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			return;
 		}
 
+		// Noms de balise acceptés (réglage « Nom de la balise », {trackmap} par défaut)
+		$this->setupTags();
+
 		// Dans les blogs de catégorie, on supprime simplement les balises
 		if ($context === 'com_content.category') {
 			$this->showtextonly($article);
@@ -385,15 +398,54 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			return;
 		}
 
-		// Si aucune balise {gpxtrackmap n'est présente, on sort
-		if (stripos($article->text, '{gpxtrackmap') === false) {
+		// Si aucune balise du plugin n'est présente, on sort
+		$found = false;
+
+		foreach (self::$tagNames as $tagName) {
+			if (stripos($article->text, '{' . $tagName) !== false) {
+				$found = true;
+				break;
+			}
+		}
+
+		if (!$found) {
 			return;
 		}
 
 		$this->showMaps($article);
 	}
 
-	// Supprime les balises {gpxtrackmap} du texte (sans afficher de carte)
+	// Lit le réglage « Nom de la balise » : un nom valide (lettres minuscules, chiffres, - et _, commençant par une lettre) et non réservé,
+	// sinon la balise par défaut (trackmap). L'ancienne balise {gpxtrackmap} reste acceptée tant que « Accepter aussi {gpxtrackmap} » n'est pas désactivé.
+	private function setupTags(): void
+	{
+		$custom = strtolower(trim((string) $this->params->get('tag_name', self::TAG_DEFAULT)));
+
+		if ($custom === '' || !preg_match('/^[a-z][a-z0-9_-]{2,29}$/', $custom) || \in_array($custom, self::TAG_RESERVED, true)) {
+			$custom = self::TAG_DEFAULT;
+		}
+
+		$names = [$custom];
+
+		if ($custom !== self::TAG_LEGACY && (int) $this->params->get('tag_keep_default', 1) === 1) {
+			$names[] = self::TAG_LEGACY;
+		}
+
+		$branches = [];
+
+		foreach ($names as $name) {
+			$q = preg_quote($name, '/');
+			// le nom doit être complet ({carte} ne reconnaît pas {cartes}) ; l'ancienne balise {gpxtrackmap} garde son comportement d'origine
+			$end        = $name === self::TAG_LEGACY ? '' : '(?![a-z0-9_-])';
+			$branches[] = '\{' . $q . $end . '.*?\}(.*?)\{\/' . $q . '\}';
+		}
+
+		// (?| ... ) : les contenus de toutes les variantes sont dans le même groupe de capture
+		self::$tagNames = $names;
+		self::$tagRegex = '/(?|' . implode('|', $branches) . ')/is';
+	}
+
+	// Supprime les balises du plugin du texte (sans afficher de carte)
 	private function showtextonly(object $article): void
 	{
 		$gpxTagMatches = self::findMatches($article->text);
@@ -407,12 +459,12 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		}
 	}
 
-	// Recherche toutes les balises {gpxtrackmap} (null si aucune n'est trouvée)
+	// Recherche toutes les balises du plugin (null si aucune n'est trouvée)
 	private static function findMatches(string $articleText): ?array
 	{
 		$tagMatches = [];
 
-		$result = preg_match_all(self::GPXTM_TAG_REGEX, $articleText, $tagMatches, PREG_PATTERN_ORDER);
+		$result = preg_match_all(self::$tagRegex, $articleText, $tagMatches, PREG_PATTERN_ORDER);
 
 		if ($result === false) {
 			// Texte pathologique (limite de la bibliothèque PCRE atteinte, par exemple des milliers de balises non fermées) :
@@ -734,7 +786,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					$value .= '.html';
 				}
 			} elseif ($canonical === 'sigplus_params') {
-				// Variables de la balise {gallery} de SIG-Plus (séparées par des espaces) : pas de guillemets, d'accolades ni de séparateurs de la balise GPX
+				// Variables de la balise {gallery} de Perlimpinpin Gallery (séparées par des espaces) : pas de guillemets, d'accolades ni de séparateurs de la balise GPX
 				$value = trim((string) preg_replace('/[^0-9a-zA-Z_=.%#:+\- ]/', '', $value));
 			} elseif ($canonical === 'gpxpath' || $canonical === 'gpximagepath' || $canonical === 'sigplus_folder') {
 				// Dossiers : mêmes règles que pour les fichiers (lettres, chiffres, . _ - + ( ) et espace ; jamais de « .. » ni de guillemets)
@@ -878,7 +930,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return $matches[1][1] ?? "";
 	}
 
-	// Remplace les balises {gpxtrackmap} de l'article par les cartes
+	// Remplace les balises {trackmap} (et {gpxtrackmap}) de l'article par les cartes
 	private function showMaps(object $article): void
 	{
 		$gpxTagMatches = self::findMatches($article->text);
@@ -1100,7 +1152,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 						$lost[] = $name . ' : ' . Text::_('GPXTM_UP_ERR_EXT');
 					}
 				}
-				$article->text = str_replace($tagAndContents, $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_GPXFILE'), $lost), $article->text);
+				$article->text = str_replace($tagAndContents, $this->adminNote('Perlimpinpin TrackMap / ' . Text::_('GPXTM_PLG_GPXFILE'), $lost), $article->text);
 				continue;
 			}
 			}
@@ -1305,8 +1357,8 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			// Traitement des images si l'affichage ou la géolocalisation est activé
 			$showimages = "";
 			$geotagged  = "";
-			// Affichage facultatif des photos par SIG-Plus (onglet « SIG-Plus ») : seulement si le réglage est activé,
-			// que SIG-Plus est installé et activé et qu'un dossier de photos existe ; sinon l'affichage habituel est conservé
+			// Affichage facultatif des photos par Perlimpinpin Gallery (onglet « Perlimpinpin Gallery ») : seulement si le réglage est activé,
+			// que Perlimpinpin Gallery est installé et activé et qu'un dossier de photos existe ; sinon l'affichage habituel est conservé
 			$sigplusHtml = "";
 			$sigplusNote = "";
 			if ($pars->get("sigplus") == 1) {
@@ -1314,9 +1366,9 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				// Si la galerie n'a pas pu être faite, les administrateurs voient pourquoi (les visiteurs ne voient rien de plus,
 				// pas même dans le code source de la page)
 				if ($sigplusHtml === "" && $this->sigplusNotes !== [] && self::isAdminUser()) {
-					$sigplusNote = "\n<!-- GPX-TrackMap SIG-Plus : " . self::publicComment(implode(' | ', $this->sigplusNotes)) . " -->\n";
+					$sigplusNote = "\n<!-- Perlimpinpin TrackMap Perlimpinpin Gallery : " . self::publicComment(implode(' | ', $this->sigplusNotes)) . " -->\n";
 					if (self::$diag) {
-						$sigplusNote .= '<div class="alert alert-warning" role="alert"><strong>GPX-TrackMap / SIG-Plus</strong> (' . htmlspecialchars(Text::_('GPXTM_SPERR_ADMINONLY'), ENT_QUOTES, 'UTF-8') . ')<br>' . implode('<br>', array_map(static fn ($n) => htmlspecialchars($n, ENT_QUOTES, 'UTF-8'), $this->sigplusNotes)) . '</div>' . "\n";
+						$sigplusNote .= '<div class="alert alert-warning" role="alert"><strong>Perlimpinpin TrackMap / Perlimpinpin Gallery</strong> (' . htmlspecialchars(Text::_('GPXTM_SPERR_ADMINONLY'), ENT_QUOTES, 'UTF-8') . ')<br>' . implode('<br>', array_map(static fn ($n) => htmlspecialchars($n, ENT_QUOTES, 'UTF-8'), $this->sigplusNotes)) . '</div>' . "\n";
 					}
 				}
 			}
@@ -1330,7 +1382,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$this->photoNotes = [];
 				foreach ($photoMode ? $photoFolders : $algpx as $e) {
 					[$htmlImages, $htmlGeo] = $this->processImages($e, $imgDir, $imgUrl, $gpxDir, $gpxUrl, $pars, $photoMode);
-					// Avec SIG-Plus, les photos sous la carte sont celles de la galerie : on garde seulement les photos géolocalisées
+					// Avec Perlimpinpin Gallery, les photos sous la carte sont celles de la galerie : on garde seulement les photos géolocalisées
 					$showimages .= $sigplusHtml !== "" ? "" : $htmlImages;
 					$geotagged  .= $htmlGeo;
 				}
@@ -1338,8 +1390,8 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 				$showimages .= $sigplusHtml . "</div></div>\n";
 				$geotagged  .= "</div>\n";
 			}
-			$showimages = ($showimages ?? "") . ($photoMode ? $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_PHOTOS'), $this->photoNotes) : '') . $sigplusNote . $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_ELEIGN'), $ignNotes);
-			$showimages = $this->adminNote('GPX-TrackMap / ' . Text::_('GPXTM_PLG_GPXFILE'), $fileNotes) . $showimages;
+			$showimages = ($showimages ?? "") . ($photoMode ? $this->adminNote('Perlimpinpin TrackMap / ' . Text::_('GPXTM_PLG_PHOTOS'), $this->photoNotes) : '') . $sigplusNote . $this->adminNote('Perlimpinpin TrackMap / ' . Text::_('GPXTM_PLG_ELEIGN'), $ignNotes);
+			$showimages = $this->adminNote('Perlimpinpin TrackMap / ' . Text::_('GPXTM_PLG_GPXFILE'), $fileNotes) . $showimages;
 
 			// Valeurs par défaut issues des réglages de l'administration, rangées dans les attributs data-* de la carte.
 			// Les variables saisies dans l'article (ou dans les variables par défaut) les remplacent.
@@ -1569,7 +1621,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					. "if(!window.L){m='Leaflet n\\u2019est pas charg\\u00e9 sur cette page.';}"
 					. "else if(!window.GPXTM){m='le script gpxtm.js n\\u2019est pas charg\\u00e9 sur cette page (ou une erreur JavaScript l\\u2019arr\\u00eate).';}"
 					. "else if(window.GPXTM_JS_VERSION!==" . json_encode(self::VERSION) . "){m='le script charg\\u00e9 est en version '+(window.GPXTM_JS_VERSION||'ant\\u00e9rieure \\u00e0 2.13.8')+', le plugin install\\u00e9 est en version ' + " . json_encode(self::VERSION) . " + '. Videz le cache du navigateur, celui de Joomla et celui de l\\u2019h\\u00e9bergeur (LiteSpeed, minification JavaScript).';}"
-					. "if(m){var d=document.createElement('div');d.className='alert alert-warning';d.textContent='GPX-TrackMap (visible des administrateurs) : '+m;e.parentNode.insertBefore(d,e);}});</script>";
+					. "if(m){var d=document.createElement('div');d.className='alert alert-warning';d.textContent='Perlimpinpin TrackMap (visible des administrateurs) : '+m;e.parentNode.insertBefore(d,e);}});</script>";
 			}
 
 			// Assemblage final : carte + images + réglages + images géolocalisées
@@ -1580,12 +1632,25 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		}
 	}
 
-	// ---------- Intégration facultative de SIG-Plus ----------
+	// ---------- Intégration facultative de Perlimpinpin Gallery (anciennement SIG-Plus) ----------
 
-	// SIG-Plus (plugin de contenu « sigplus ») est-il installé et activé ?
+	// Élément du plugin de galerie installé et activé : « perlimpinpingallery » (depuis la 2.0.0 de la galerie),
+	// sinon « sigplus » (ancien nom) ; null si aucun des deux n'est activé.
+	public static function galleryElement(): ?string
+	{
+		foreach (['perlimpinpingallery', 'sigplus'] as $element) {
+			if (PluginHelper::isEnabled('content', $element)) {
+				return $element;
+			}
+		}
+
+		return null;
+	}
+
+	// Le plugin de galerie (Perlimpinpin Gallery, ou SIG-Plus avant son renommage) est-il installé et activé ?
 	public static function sigplusAvailable(): bool
 	{
-		return PluginHelper::isEnabled('content', 'sigplus');
+		return self::galleryElement() !== null;
 	}
 
 	// Vrai si le visiteur est un administrateur connecté (droit core.admin) ; faux sans identité
@@ -1611,8 +1676,8 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		return str_replace('--', '- -', $text);
 	}
 
-	// Construit la galerie SIG-Plus des photos d'une ou plusieurs traces ; renvoie « » si elle n'est pas possible.
-	// Ne modifie rien d'autre : sans SIG-Plus, sans dossier de photos ou en cas d'erreur, GPX-TrackMap garde son affichage.
+	// Construit la galerie Perlimpinpin Gallery des photos d'une ou plusieurs traces ; renvoie « » si elle n'est pas possible.
+	// Ne modifie rien d'autre : sans Perlimpinpin Gallery, sans dossier de photos ou en cas d'erreur, Perlimpinpin TrackMap garde son affichage.
 	// Remarques de diagnostic : commentaire HTML et encadré orange visibles seulement des administrateurs connectés
 	private function adminNote(string $title, array $notes): string
 	{
@@ -1651,8 +1716,8 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 		}
 
 		try {
-			// Dossier de base de SIG-Plus : les chemins de sa balise {gallery} se comptent à partir de ce dossier
-			$sp   = PluginHelper::getPlugin('content', 'sigplus');
+			// Dossier de base de la galerie : les chemins de sa balise {gallery} se comptent à partir de ce dossier
+			$sp   = PluginHelper::getPlugin('content', (string) self::galleryElement());
 			$base = trim(str_replace('\\', '/', (string) (new Registry($sp->params ?? ''))->get('base_folder', 'images')), '/');
 			if ($base === '' || preg_match('#^([a-zA-Z]:|/)#', (string) (new Registry($sp->params ?? ''))->get('base_folder', 'images'))) {
 				return ''; // dossier de base absolu ou vide : on ne devine pas
@@ -1714,7 +1779,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 			}
 
 			$extra = trim((string) $pars->get('sigplus_params'));
-			// Défilement en boucle des images : si « sigplus_loop » vaut non, on transmet loop=0 à SIG-Plus (sauf si loop est déjà dans les variables)
+			// Défilement en boucle des images : si « sigplus_loop » vaut non, on transmet loop=0 à Perlimpinpin Gallery (sauf si loop est déjà dans les variables)
 			if ($pars->get('sigplus_loop', 1) != 1 && !preg_match('/(^|\s)loop=/i', $extra)) {
 				$extra = trim($extra . ' loop=0');
 			}
@@ -1725,7 +1790,7 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					continue;
 				}
 
-				// Chemin relatif au dossier de base de SIG-Plus (« images » par défaut)
+				// Chemin relatif au dossier de base de Perlimpinpin Gallery (« images » par défaut)
 				$path = 'images/' . $folder;
 				if ($base === 'images') {
 					$path = $folder;
@@ -1733,13 +1798,13 @@ final class Gpxtm extends CMSPlugin implements SubscriberInterface
 					$path = substr($path, \strlen($base) + 1);
 				} else {
 					$this->sigplusNotes[] = Text::sprintf('GPXTM_SPERR_BASE', $base);
-					continue; // la galerie est hors du dossier de base de SIG-Plus
+					continue; // la galerie est hors du dossier de base de Perlimpinpin Gallery
 				}
 
 				$tag  = '{gallery' . ($extra !== '' ? ' ' . $extra : '') . '}' . $path . '{/gallery}';
 				$text = (string) HTMLHelper::_('content.prepare', $tag, null, 'plg_content_gpxtm.sigplus');
 
-				// Si SIG-Plus n'a pas traité la balise, on ne l'affiche pas brute
+				// Si Perlimpinpin Gallery n'a pas traité la balise, on ne l'affiche pas brute
 				if ($text === '' || str_contains($text, '{gallery')) {
 					$this->sigplusNotes[] = Text::sprintf('GPXTM_SPERR_NOTPROCESSED', $tag);
 					continue;

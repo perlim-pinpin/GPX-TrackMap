@@ -2,12 +2,12 @@
 <extension type="plugin" group="content" method="upgrade">
 	<name>PLG_CONTENT_GPXTM</name>
 	<author>Perlimpinpin</author>
-	<creationDate>2026-12-19</creationDate>
+	<creationDate>2026-12-27</creationDate>
 	<copyright>Copyright (c) 2026 Perlimpin.fr All rights reserved</copyright>
 	<license>GNU/GPL v2 ou ultérieure</license>
 	<authorEmail>contact@perlimpinpin.fr</authorEmail>
 	<authorUrl>https://www.perlimpinpin.fr</authorUrl>
-	<version>2.35.0</version>
+	<version>2.40.1</version>
 	<description>PLG_CONTENT_GPXTM_DESCRIPTION</description>
 	<changelogurl>https://www.perlimpinpin.fr/media/GPX-TrackMap/changelog.xml</changelogurl>
 	<!-- Espace de noms : doit correspondre à celui de la classe et du provider -->
@@ -55,7 +55,7 @@
 	</updateservers>
 	<config>
 		<fields name="params">
-			<!-- Onglet « Statut » : état de GPX-TrackMap et de SIG-Plus (lecture seule) -->
+			<!-- Onglet « Statut » : état de Perlimpinpin TrackMap et de Perlimpinpin Gallery (lecture seule) -->
 			<fieldset name="status" label="GPXTM_PLG_STATUS" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
 				<field name="diagnostic" type="radio" layout="joomla.form.field.radio.switcher" default="0" filter="integer" label="GPXTM_PLG_DIAG" description="GPXTM_PLG_DIAG_DESC">
 					<option value="0">JNO</option>
@@ -67,6 +67,14 @@
 
 			<!-- Onglet « Trace GPX » : trace et couleurs, fichier GPX, affichage de la trace -->
 			<fieldset name="track" label="GPXTM_PLG_TRACK" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
+				<field name="sep_tagname" type="spacer" label="GPXTM_SEP_TAGNAME" class="fw-bold fs-5" />
+				<field name="tag_name" type="text" default="trackmap" filter="string" maxlength="30" hint="trackmap" label="GPXTM_PLG_TAGNAME" description="GPXTM_PLG_TAGNAME_DESC" />
+				<field name="tag_rules" type="note" description="GPXTM_PLG_TAGRULES" class="alert alert-info" />
+				<field name="tag_keep_default" type="radio" layout="joomla.form.field.radio.switcher" default="1" filter="integer" label="GPXTM_PLG_TAGKEEP" description="GPXTM_PLG_TAGKEEP_DESC">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="hr_tagname" type="spacer" hr="true" />
 				<field name="sep_files" type="spacer" label="GPXTM_SEP_FILES" class="fw-bold fs-5" />
 				<field name="gpxfolder_note" type="note" description="GPXTM_PLG_GPXFOLDER_NOTE" class="alert alert-info" />
 				<field name="gpxpath" type="text" default="gpx" label="GPXTM_PLG_GP" description="GPXTM_PLG_GP_DESC" />
@@ -609,7 +617,7 @@
 				<field name="photos_vars" type="Variables" part="photos" hiddenLabel="true" filter="unset" />
 			</fieldset>
 
-			<!-- Onglet « SIG-Plus » : affichage facultatif des photos par le plugin SIG-Plus (GPX-TrackMap fonctionne sans lui) -->
+			<!-- Onglet « Perlimpinpin Gallery » : affichage facultatif des photos par le plugin Perlimpinpin Gallery (Perlimpinpin TrackMap fonctionne sans lui) -->
 			<fieldset name="sigplus" label="GPXTM_PLG_SIGPLUS" addfieldprefix="Perlimpinpin\Plugin\Content\Gpxtm\Field">
 				<field name="sigplus_doc" type="Info" part="sigplus_doc" hiddenLabel="true" filter="unset" />
 				<field name="hr_sigplusopt" type="spacer" hr="true" />

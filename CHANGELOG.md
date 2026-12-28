@@ -1,5 +1,49 @@
 # Journal des modifications
 
+## 2.40.1 (2026-12)
+### Modifications
+- À l'installation et à la mise à jour, une fenêtre d'avertissement (popup) s'affiche dans la page de résultat de Joomla : fin de maintenance, remplacement par Perlimpinpin TrackMap (plugin distinct à installer à la main), liens de téléchargement et de notes de version, bouton « J'ai compris ». Français si l'administration est en français, anglais sinon. Le message d'avertissement en haut de page est conservé.
+
+## 2.40.0 (2026-12)
+### Modifications
+- Dernière version : fin de maintenance. GPX-TrackMap est remplacé par Perlimpinpin TrackMap, un plugin distinct (élément perlimpinpintm) à installer à la main : il reprend les réglages et les modèles personnalisés, et désactive GPX-TrackMap. Cette version ajoute un avertissement de fin de maintenance à l'installation, à la mise à jour et à chaque ouverture des réglages du plugin (message en haut de page et bloc dans l'onglet Statut), avec les liens de téléchargement et les notes de version, dans les 11 langues. Le nom affiché redevient « GPX-TrackMap (fin de maintenance) » dans la liste des extensions. Aucune autre modification.
+
+## 2.39.2 (2026-12)
+### Corrections
+- Réglages du plugin, onglet « Trace GPX » : le titre de la section de la balise s'appelait « Nom de la balise », comme le champ juste en dessous, qui apparaissait donc deux fois. Le titre devient « Balise utilisée dans les articles » (11 langues).
+
+## 2.39.1 (2026-12)
+### Modifications
+- Les aides, les exemples, l'onglet Variables et la description du plugin dans la liste des extensions de Joomla écrivent maintenant la balise {trackmap}…{/trackmap} à la place de {gpxtrackmap}…{/gpxtrackmap}, dans les 11 langues. L'ancienne balise fonctionne toujours (réglage « Accepter aussi {gpxtrackmap} »).
+
+## 2.39.0 (2026-12)
+### Modifications
+- La balise par défaut est maintenant {trackmap}…{/trackmap} (réglage « Nom de la balise », valeur par défaut trackmap). L'ancienne balise {gpxtrackmap}…{/gpxtrackmap} reste acceptée tant que le réglage « Accepter aussi {gpxtrackmap} » est sur Oui, ce qui est le cas par défaut : aucun article existant ne change. Si le nom de balise a déjà été enregistré dans les réglages (par exemple gpxtrackmap, avec la 2.38), il est conservé. Les textes d'aide et les exemples du plugin écrivent encore {gpxtrackmap}, qui fonctionne toujours.
+
+## 2.38.1 (2026-12)
+### Modifications
+- Réglage « Nom de la balise » : un encadré sous le champ explique les règles du nom (caractères permis, longueur, noms réservés, nom complet, même nom à l'ouverture et à la fermeture) avec des exemples de noms valides et de noms refusés, dans les 11 langues.
+
+## 2.38.0 (2026-12)
+### Ajouts
+- Nom de la balise au choix : dans les réglages du plugin, onglet « Trace GPX », le champ « Nom de la balise » permet d'écrire par exemple {carte}fichier.gpx{/carte} à la place de {gpxtrackmap}fichier.gpx{/gpxtrackmap} (lettres minuscules, chiffres, tiret et tiret bas, 3 à 30 caractères, commençant par une lettre ; un nom invalide ou déjà pris par Joomla ou un autre plugin, comme gallery, up, loadmodule ou readmore, est remplacé par gpxtrackmap). Le réglage « Accepter aussi {gpxtrackmap} », activé par défaut, garde les articles existants intacts ; désactivé, seule la balise choisie est reconnue. Par défaut rien ne change : la balise reste {gpxtrackmap}. Les variables écrites dans la balise sont les mêmes. Dans les blogs de catégorie et les flux, la balise choisie est retirée du texte comme l'était {gpxtrackmap}.
+
+## 2.37.0 (2026-12)
+### Modifications
+- Le plugin s'appelle maintenant Perlimpinpin TrackMap (anciennement GPX-TrackMap). Le nom affiché change : liste des extensions de Joomla, réglages du plugin, messages, onglet Statut, aides et exemples, dans les 11 langues, ainsi que les en-têtes de fichiers et les licences. Rien d'autre ne change : l'élément du plugin (gpxtm), la balise {gpxtrackmap} et toutes ses variables, les réglages déjà enregistrés et le serveur de mises à jour restent identiques, et la mise à jour se fait comme d'habitude. Les noms de dossiers cités en exemple (GPX-TrackMap/…) sont ceux du site de l'auteur et ne sont pas modifiés.
+
+## 2.36.0 (2026-12)
+### Modifications
+- Les libellés, aides et textes du plugin (onglet « Perlimpinpin Gallery », onglet Statut, variables, messages) disent Perlimpinpin Gallery au lieu de SIG-Plus, dans les 11 langues. Les variables de la balise ne changent pas : sigplus, sigplus_folder, sigplus_params et sigplus_loop s'écrivent comme avant, et la balise {gallery} de la galerie aussi.
+- Le bouton de téléchargement de l'onglet « Perlimpinpin Gallery » ouvre la nouvelle page de téléchargement de la galerie.
+
+### Corrections
+- Galerie des photos : Perlimpinpin TrackMap reconnaît maintenant le plugin de galerie sous son nouveau nom, Perlimpinpin Gallery (élément perlimpinpingallery, version 2.0.0 de la galerie, anciennement SIG-Plus), et à défaut sous l'ancien (sigplus). Avant, seul l'ancien était reconnu : une fois Perlimpinpin Gallery installé et SIG-Plus désactivé, les cartes avec sigplus=1 revenaient à l'affichage habituel des photos et l'onglet Statut annonçait que la galerie n'était pas installée.
+
+## 2.35.1 (2026-12)
+### Modifications
+- Mentions de licence : en tête de `js/gpxtm-qr.js` (générateur de QR code), mention de la bibliothèque publique « QR Code generator » de Project Nayuki (licence MIT) dont la structure est suivie, avec le texte de la licence ; `LICENSE.txt` la cite. Aucun changement de fonctionnement.
+
 ## 2.35.0 (2026-12)
 ### Ajouts
 - Photos sans GPS (photomatch=1 avec geoimg=1) : les photos du dossier de la trace peuvent maintenant porter n'importe quel nom (jpg, jpeg, png, webp), et plus seulement le nom du fichier GPX suivi d'un numéro ; celles qui portent le nom du GPX restent en premier, 200 photos au plus. Sans photomatch, la règle de nommage ne change pas. Texte d'aide et réglage mis à jour dans les 11 langues (traductions autres que français et anglais par Claude, à faire relire).
@@ -50,7 +94,7 @@
 
 ## 2.30.0 (2026-12)
 ### Ajouts
-- Carte de photos (photomap=1) et SIG-Plus : avec sigplus=1, la galerie SIG-Plus (diaporama ou aperçus, réglages sigplus_params) affiche sous la carte les photos du dossier de la balise, à la place de la grille de GPX-TrackMap ; le dossier se cherche dans le dossier des photos puis dans celui des fichiers GPX. Exemple et explication ajoutés dans l'onglet Photos (5 langues).
+- Carte de photos (photomap=1) et SIG-Plus : avec sigplus=1, la galerie SIG-Plus (diaporama ou aperçus, réglages sigplus_params) affiche sous la carte les photos du dossier de la balise, à la place de la grille de Perlimpinpin TrackMap ; le dossier se cherche dans le dossier des photos puis dans celui des fichiers GPX. Exemple et explication ajoutés dans l'onglet Photos (5 langues).
 
 ## 2.29.6 (2026-12)
 ### Ajouts
@@ -436,7 +480,7 @@
 
 ## 2.15.0 (2026-12)
 ### Ajouts
-- Nouvel indice de difficulté : cadre « Difficulté » au-dessus de la carte, calculé à partir de la distance, du dénivelé positif et de l’activité (activity=road, gravel, mtb, hike ou run ; avec auto, le type écrit dans le fichier GPX est lu). Six niveaux colorés (jaune très facile, vert facile, bleu moyen, rouge difficile, violet très difficile, noir extrême), avec échelle et repère. Activé par showdifficulty=1. Cet indice est propre à GPX-TrackMap (ce n’est pas l’indice IBP) ; ses coefficients et ses seuils se règlent (diff_road, diff_hike, diff_curve, diff_gravel, diff_mtb, diff_run, diff_levels).
+- Nouvel indice de difficulté : cadre « Difficulté » au-dessus de la carte, calculé à partir de la distance, du dénivelé positif et de l’activité (activity=road, gravel, mtb, hike ou run ; avec auto, le type écrit dans le fichier GPX est lu). Six niveaux colorés (jaune très facile, vert facile, bleu moyen, rouge difficile, violet très difficile, noir extrême), avec échelle et repère. Activé par showdifficulty=1. Cet indice est propre à Perlimpinpin TrackMap (ce n’est pas l’indice IBP) ; ses coefficients et ses seuils se règlent (diff_road, diff_hike, diff_curve, diff_gravel, diff_mtb, diff_run, diff_levels).
 - Nouvel onglet « Difficulté » (après Légendes) : explications, choix de l’activité, réglages du calcul et exemples ; variables ajoutées à l’onglet Variables ; textes dans les cinq langues.
 - Données de la trace au-dessus de la carte : présentées dans un cadre arrondi « Parcours », à gauche du cadre « Difficulté » ; le pourtour prend la couleur de la trace. Un seul cadre demandé : il occupe toute la largeur ; sur téléphone, les cadres passent l’un sous l’autre.
 
@@ -623,7 +667,7 @@
 ## 2.11.0 (2026-12)
 ### Ajouts
 - Nouvel onglet « SIG-Plus » : si le plugin SIG-Plus est installé et activé, les photos sous la carte peuvent être affichées avec sa galerie (vignettes en grille, fenêtre pop-up, diaporama, légendes). Réglages sigplus, sigplus_folder et sigplus_params, dans l’administration et dans la balise.
-- Fonction facultative et indépendante : sans SIG-Plus, désactivé ou sans dossier de photos, GPX-TrackMap garde son affichage habituel.
+- Fonction facultative et indépendante : sans SIG-Plus, désactivé ou sans dossier de photos, Perlimpinpin TrackMap garde son affichage habituel.
 
 ## 2.10.14 (2026-12)
 ### Corrections

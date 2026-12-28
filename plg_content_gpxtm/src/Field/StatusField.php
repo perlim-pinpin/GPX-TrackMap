@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package      GPX-TrackMap
+ * @package      Perlimpinpin TrackMap
  * @copyright    Copyright (c) 2026 Perlimpin.fr All rights reserved
  * @license      GNU General Public License version 2 or later; see LICENSE.txt
  */
@@ -15,11 +15,12 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Form\FormField;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\PluginHelper;
+use Perlimpinpin\Plugin\Content\Gpxtm\Helper\EolNotice;
 use Joomla\Registry\Registry;
 
 /**
  * Onglet « Statut » : tableau en lecture seule des éléments nécessaires au fonctionnement
- * de GPX-TrackMap (versions, extensions PHP, dossiers) et de l'état de SIG-Plus (facultatif).
+ * de Perlimpinpin TrackMap (versions, extensions PHP, dossiers) et de l'état de SIG-Plus (facultatif).
  */
 class StatusField extends FormField
 {
@@ -89,6 +90,13 @@ class StatusField extends FormField
 	protected function getInput(): string
 	{
 		Factory::getApplication()->getLanguage()->load('plg_content_gpxtm', JPATH_ADMINISTRATOR);
+
+		// Fin de maintenance : avertissement à chaque ouverture des réglages (message en haut de page + bloc dans cet onglet)
+		Factory::getApplication()->enqueueMessage(
+			'<strong>' . self::e(Text::_('GPXTM_EOL_TITLE')) . '</strong><br>' . self::e(Text::_('GPXTM_EOL_TEXT'))
+			. ' <a href="' . self::e(EolNotice::DOWNLOAD) . '" target="_blank" rel="noopener">' . self::e(Text::_('GPXTM_EOL_DL')) . '</a>',
+			'warning'
+		);
 
 		$plgDir = JPATH_PLUGINS . '/content/gpxtm';
 
@@ -187,19 +195,29 @@ class StatusField extends FormField
 			$dirs[] = [Text::_('GPXTM_ST_IGN_RECENT'), implode('<br>', array_map(static fn ($f) => '<code>' . self::e($f) . '</code>', \array_slice(array_keys($recent), 0, 5))), null];
 		}
 
-		// SIG-Plus (facultatif)
-		$installed = is_dir(JPATH_PLUGINS . '/content/sigplus');
-		$enabled   = PluginHelper::isEnabled('content', 'sigplus');
+		// Perlimpinpin Gallery, anciennement SIG-Plus (facultatif) : élément « perlimpinpingallery », ou « sigplus » avant la 2.0.0 de la galerie
+		$spEl = 'sigplus';
+		foreach (['perlimpinpingallery', 'sigplus'] as $cand) {
+			if (PluginHelper::isEnabled('content', $cand)) {
+				$spEl = $cand;
+				break;
+			}
+			if ($spEl === 'sigplus' && is_dir(JPATH_PLUGINS . '/content/' . $cand)) {
+				$spEl = $cand;
+			}
+		}
+		$installed = is_dir(JPATH_PLUGINS . '/content/' . $spEl);
+		$enabled   = PluginHelper::isEnabled('content', $spEl);
 		$sp = [];
 		$sp[] = [Text::_('GPXTM_ST_SP_INSTALLED'), self::yesNo($installed), null];
 		$sp[] = [Text::_('GPXTM_ST_SP_ENABLED'), self::yesNo($enabled), $installed ? $enabled : null];
 
 		if ($installed) {
-			$sp[] = [Text::_('GPXTM_ST_SP_VERSION'), self::e(self::xmlVersion(JPATH_PLUGINS . '/content/sigplus/sigplus.xml')), null];
+			$sp[] = [Text::_('GPXTM_ST_SP_VERSION'), self::e(self::xmlVersion(JPATH_PLUGINS . '/content/' . $spEl . '/' . $spEl . '.xml')), null];
 		}
 
 		if ($enabled) {
-			$plg  = PluginHelper::getPlugin('content', 'sigplus');
+			$plg  = PluginHelper::getPlugin('content', $spEl);
 			$base = trim(str_replace('\\', '/', (string) (new Registry($plg->params ?? ''))->get('base_folder', 'images')), '/');
 			$sp[] = [Text::_('GPXTM_ST_SP_BASE') . ' <code>' . self::e($base) . '</code>', ($base === 'images' || str_starts_with($base, 'images/')) ? Text::_('GPXTM_ST_OK') : Text::_('GPXTM_ST_SP_BASE_BAD'), $base === 'images' || str_starts_with($base, 'images/')];
 		}
@@ -237,7 +255,7 @@ class StatusField extends FormField
 		$features[] = [Text::_('GPXTM_ST_F_ESTCLIMB') . ' <code>Estclimb</code>', $estClimb > 0 ? self::e((string) $estClimb) . ' m/h' : Text::_('GPXTM_ST_F_ACTIVITY'), null];
 		$featNote = '<div class="alert alert-info mt-3" style="max-width:52rem">' . Text::_('GPXTM_ST_F_NOTE') . '</div>';
 
-		return '<div class="gpxtm-info w-100">'
+		return EolNotice::html() . '<div class="gpxtm-info w-100">'
 			. '<p>' . Text::_('GPXTM_ST_INTRO') . '</p>'
 			. self::table('GPXTM_ST_SEC_GENERAL', $general)
 			. self::table('GPXTM_ST_SEC_FORMATS', $formats)

@@ -1,7 +1,23 @@
 /*
- * GPX-TrackMap : générateur de QR code (mode octets, correction d'erreurs M, versions 1 à 15).
+ * Perlimpinpin TrackMap : générateur de QR code (mode octets, correction d'erreurs M, versions 1 à 15).
  * Sans dépendance : window.GPXTMQr.matrix(texte) renvoie le tableau de modules (true = noir) ou null si le texte est trop long ;
  * window.GPXTMQr.svg(texte, { size: 'px', margin: 4 }) renvoie un élément <svg> sous forme de texte.
+ *
+ * Mention de licence : la structure de ce générateur (calcul des modules, code de Reed-Solomon, masques et pénalités, dessin des
+ * motifs de repérage et d'alignement) suit celle de la bibliothèque publique « QR Code generator » de Project Nayuki,
+ * https://www.nayuki.io/page/qr-code-generator-library (licence MIT). Les tableaux de correction d'erreurs viennent de la norme
+ * QR (ISO/IEC 18004). La mention est donnée par prudence : l'ouvrage reste distribué avec Perlimpinpin TrackMap (GPL v2 ou ultérieure).
+ *
+ * Copyright (c) Project Nayuki. (MIT License)
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+ * modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software
+ * is furnished to do so, subject to the following conditions:
+ * - The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+ * - The Software is provided "as is", without warranty of any kind, express or implied, including but not limited to the
+ *   warranties of merchantability, fitness for a particular purpose and noninfringement. In no event shall the authors or
+ *   copyright holders be liable for any claim, damages or other liability, whether in an action of contract, tort or otherwise,
+ *   arising from, out of or in connection with the Software or the use or other dealings in the Software.
  */
 (function (global) {
 	'use strict';

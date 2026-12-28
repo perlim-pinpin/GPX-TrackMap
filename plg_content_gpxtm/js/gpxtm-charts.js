@@ -1,5 +1,5 @@
 /**
- * GPX-TrackMap : graphiques (dénivelé, pente, vitesse et graphique combiné) dessinés sur un canevas.
+ * Perlimpinpin TrackMap : graphiques (dénivelé, pente, vitesse et graphique combiné) dessinés sur un canevas.
  * Code original du plugin (licence GNU/GPL v2 ou ultérieure).
  *
  * Une division « id_hp », « id_sp », « id_vp » ou « id_cp » (id = identifiant de la carte) devient un graphique
